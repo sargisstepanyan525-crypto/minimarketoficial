@@ -2262,3 +2262,73 @@ html {
 @media (prefers-reduced-motion: reduce) {
     .brand-logo:hover .brand-name, .gc-cursor { animation: none; }
 }
+
+/* =====================================================================
+   POLISH v3 - fixes found by real-browser QA
+   ===================================================================== */
+
+/* 1. Sort select: the dark-mode `background:` shorthand reset no-repeat, so the
+      arrow icon tiled into a hatched pattern. Pin the arrow explicitly. */
+.sort-select,
+:root[data-theme="dark"] .sort-select {
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    background-size: 10px 6px;
+}
+
+/* 2. Primary "add to cart" button: text used --brass-light, which is a dark tint
+      in dark mode (dark-on-dark, nearly invisible). Use a neon outline button. */
+.add-to-cart-btn {
+    background: #0b1224;
+    color: var(--neon);
+    border: 1px solid rgba(34, 211, 238, 0.55);
+}
+.add-to-cart-btn:hover {
+    background: var(--neon);
+    color: #04111a;
+    border-color: var(--neon);
+}
+
+/* 3. Other controls that used --brass-light as text on dark buttons */
+.send-btn,
+.chat-select-confirm {
+    color: var(--neon);
+    background: #0b1224;
+    border: 1px solid rgba(34, 211, 238, 0.45);
+}
+.send-btn:hover,
+.chat-select-confirm:hover {
+    background: var(--neon);
+    color: #04111a;
+}
+.chat-choice-btn:hover {
+    background: var(--neon);
+    color: #04111a;
+}
+.category-chip.active {
+    color: var(--neon);
+}
+:root:not([data-theme="dark"]) .category-chip.active {
+    background: #0b1224;
+    color: var(--neon);
+    border-color: var(--neon);
+}
+
+/* 4. Hero: title was wrapping onto 4 lines; chips wrapped unevenly */
+.hero-title { max-width: 16ch; }
+.hero-features {
+    max-width: 640px;
+    gap: 10px;
+    border-top: none;
+    padding-top: 0;
+}
+.feature-item {
+    margin-right: 0;
+    padding: 10px 14px;
+    border-right: 1px solid rgba(34, 211, 238, 0.16);
+}
+.feature-item:last-child { border-right: 1px solid rgba(34, 211, 238, 0.16); }
+
+/* 5. Sticky header must not cover anchored content */
+html { scroll-padding-top: 96px; }
+.grid-console, .category-filter { scroll-margin-top: 96px; }
