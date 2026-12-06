@@ -1,0 +1,246 @@
+/*
+  MINI MARKET - holiday themes + small design polish.
+  Holiday looks switch on automatically through holidays.js, which sets
+  <html data-holiday="THEME">. Without that attribute only the "polish"
+  block at the bottom applies.
+*/
+
+/* ---------- holiday palettes ---------- */
+:root[data-holiday] {
+    --h-glow: rgba(255, 255, 255, 0.25);
+    --h-glow2: rgba(255, 255, 255, 0.15);
+    --h-accent: #ffffff;
+    --h-hero2: var(--ink);
+    --h-ink-rgb: 15, 23, 42;
+}
+
+:root[data-holiday="newyear"] {
+    --ink: #0b1130; --h-ink-rgb: 11, 17, 48; --h-hero2: #1b2a63;
+    --brass: #b45309; --brass-dark: #92400e; --teal: #6366f1; --teal-dark: #4f46e5;
+    --h-accent: #fcd34d; --h-glow: rgba(252, 211, 77, 0.35); --h-glow2: rgba(99, 102, 241, 0.4);
+}
+:root[data-holiday="christmas"] {
+    --ink: #0a2a22; --h-ink-rgb: 10, 42, 34; --h-hero2: #145242;
+    --brass: #b91c1c; --brass-dark: #991b1b; --teal: #15803d; --teal-dark: #166534;
+    --h-accent: #fde68a; --h-glow: rgba(220, 38, 38, 0.45); --h-glow2: rgba(250, 204, 21, 0.25);
+}
+:root[data-holiday="azure"] {
+    --ink: #0b2250; --h-ink-rgb: 11, 34, 80; --h-hero2: #1e4fa3;
+    --brass: #1d4ed8; --brass-dark: #1e40af; --teal: #0369a1; --teal-dark: #075985;
+    --h-accent: #bae6fd; --h-glow: rgba(125, 211, 252, 0.4); --h-glow2: rgba(255, 255, 255, 0.18);
+}
+:root[data-holiday="valentine"] {
+    --ink: #3f0517; --h-ink-rgb: 63, 5, 23; --h-hero2: #881337;
+    --brass: #be123c; --brass-dark: #9f1239; --teal: #db2777; --teal-dark: #be185d;
+    --h-accent: #fda4af; --h-glow: rgba(251, 113, 133, 0.5); --h-glow2: rgba(244, 114, 182, 0.35);
+}
+:root[data-holiday="spring"] {
+    --ink: #3f0a45; --h-ink-rgb: 63, 10, 69; --h-hero2: #9d2a86;
+    --brass: #a21caf; --brass-dark: #86198f; --teal: #be185d; --teal-dark: #9d174d;
+    --h-accent: #f5d0fe; --h-glow: rgba(240, 171, 252, 0.45); --h-glow2: rgba(253, 164, 175, 0.35);
+}
+:root[data-holiday="easter"] {
+    --ink: #14301f; --h-ink-rgb: 20, 48, 31; --h-hero2: #2f6b43;
+    --brass: #15803d; --brass-dark: #166534; --teal: #b45309; --teal-dark: #92400e;
+    --h-accent: #fde047; --h-glow: rgba(253, 224, 71, 0.4); --h-glow2: rgba(167, 139, 250, 0.35);
+}
+:root[data-holiday="georgia"] {
+    --ink: #35090f; --h-ink-rgb: 53, 9, 15; --h-hero2: #7a1021;
+    --brass: #c8102e; --brass-dark: #9f0d25; --teal: #7f1d1d; --teal-dark: #651717;
+    --h-accent: #ffffff; --h-glow: rgba(239, 68, 68, 0.5); --h-glow2: rgba(255, 255, 255, 0.2);
+}
+:root[data-holiday="victory"] {
+    --ink: #1c1210; --h-ink-rgb: 28, 18, 16; --h-hero2: #431407;
+    --brass: #9a3412; --brass-dark: #7c2d12; --teal: #b91c1c; --teal-dark: #991b1b;
+    --h-accent: #fdba74; --h-glow: rgba(251, 146, 60, 0.35); --h-glow2: rgba(185, 28, 28, 0.3);
+}
+:root[data-holiday="vine"] {
+    --ink: #2a0f55; --h-ink-rgb: 42, 15, 85; --h-hero2: #581c87;
+    --brass: #6b21a8; --brass-dark: #581c87; --teal: #15803d; --teal-dark: #166534;
+    --h-accent: #d8b4fe; --h-glow: rgba(192, 132, 252, 0.45); --h-glow2: rgba(134, 239, 172, 0.25);
+}
+
+/* ---------- apply palette to the site chrome ---------- */
+:root[data-holiday] .top-announcement-bar,
+:root[data-holiday] .trust-strip { background: var(--ink); }
+
+:root[data-holiday] .main-header { background: rgba(var(--h-ink-rgb), 0.94); border-bottom-color: rgba(255, 255, 255, 0.14); }
+:root[data-holiday] .main-header.scrolled { background: rgba(var(--h-ink-rgb), 0.98); }
+
+:root[data-holiday] .trust-rotator,
+:root[data-holiday] .brand-tagline,
+:root[data-holiday] .hero-badge,
+:root[data-holiday] .store-working-hours i { color: var(--h-accent); }
+
+:root[data-holiday] .hero-badge { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.3); }
+:root[data-holiday] .hero-ticket { border-color: rgba(255, 255, 255, 0.25); }
+:root[data-holiday] .logo-icon { background: var(--h-accent); color: var(--ink); }
+:root[data-holiday] .cart-btn { background: linear-gradient(135deg, var(--brass) 0%, var(--teal) 100%); box-shadow: 0 6px 16px -6px rgba(var(--h-ink-rgb), 0.7); }
+:root[data-holiday] .cart-btn:hover { background: var(--brass-dark); }
+:root[data-holiday] .cart-badge { color: var(--h-accent); }
+:root[data-holiday] .category-chip.active i { color: var(--h-accent); }
+:root[data-holiday] .category-chip.active { color: #ffffff; }
+
+:root[data-holiday] .hero-section { background: linear-gradient(160deg, var(--ink) 0%, var(--h-hero2) 100%); }
+:root[data-holiday] .hero-section::before { background: radial-gradient(circle, var(--h-glow) 0%, rgba(0, 0, 0, 0) 68%); }
+:root[data-holiday] .hero-section::after {
+    background:
+        radial-gradient(circle at 12% 95%, var(--h-glow2) 0%, rgba(0, 0, 0, 0) 42%),
+        linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+    background-size: auto, 44px 44px, 44px 44px;
+}
+:root[data-holiday] .hero-title em { background: linear-gradient(100deg, var(--h-accent) 0%, #ffffff 100%); -webkit-background-clip: text; background-clip: text; }
+
+/* ---------- greeting banner ---------- */
+.holiday-banner {
+    position: relative;
+    z-index: 120;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 9px 44px 9px 16px;
+    background: linear-gradient(90deg, var(--brass-dark), var(--brass), var(--teal));
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: 0.2px;
+    text-align: center;
+    animation: hbSlide 0.5s ease both;
+}
+.holiday-banner .hb-emoji { font-size: 18px; line-height: 1; animation: hbBounce 2.4s ease-in-out infinite; }
+.holiday-banner .hb-emoji:last-of-type { animation-delay: 1.2s; }
+.holiday-banner .hb-close {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+}
+.holiday-banner .hb-close:hover { background: rgba(255, 255, 255, 0.32); }
+
+@keyframes hbSlide { from { opacity: 0; transform: translateY(-100%); } to { opacity: 1; transform: none; } }
+@keyframes hbBounce { 0%, 100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-3px) rotate(6deg); } }
+
+/* ---------- logo badge + header decoration ---------- */
+:root[data-holiday] .logo-icon { position: relative; }
+:root[data-holiday] .logo-icon::after {
+    content: var(--h-emoji);
+    position: absolute;
+    top: -9px;
+    right: -9px;
+    font-size: 17px;
+    line-height: 1;
+    color: var(--brass);
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.4));
+}
+
+:root[data-holiday] .main-header::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -4px;
+    height: 4px;
+    pointer-events: none;
+    background: linear-gradient(90deg, var(--brass), var(--h-accent), var(--teal), var(--h-accent), var(--brass));
+}
+:root[data-holiday="georgia"] .main-header::after {
+    background: repeating-linear-gradient(90deg, #ffffff 0 18px, var(--brass) 18px 36px);
+}
+
+/* string lights for the winter holidays */
+:root[data-holiday="newyear"] .main-header::after,
+:root[data-holiday="christmas"] .main-header::after {
+    bottom: -9px;
+    height: 9px;
+    background:
+        radial-gradient(circle at 10px 4px, #fbbf24 0 2.5px, transparent 3.5px) 0 0 / 60px 9px repeat-x,
+        radial-gradient(circle at 30px 4px, #f87171 0 2.5px, transparent 3.5px) 0 0 / 60px 9px repeat-x,
+        radial-gradient(circle at 50px 4px, #4ade80 0 2.5px, transparent 3.5px) 0 0 / 60px 9px repeat-x;
+    animation: hbTwinkle 1.6s ease-in-out infinite alternate;
+}
+@keyframes hbTwinkle { from { opacity: 0.55; } to { opacity: 1; } }
+
+/* ---------- falling / rising decorations ---------- */
+.holiday-fx {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 90;
+}
+.holiday-fx span {
+    position: absolute;
+    top: 0;
+    color: #ffffff;
+    text-shadow: 0 0 6px rgba(0, 0, 0, 0.25);
+    will-change: transform;
+    animation: hFall linear infinite;
+}
+:root[data-holiday="valentine"] .holiday-fx span,
+:root[data-holiday="georgia"] .holiday-fx span { color: var(--brass); }
+:root[data-holiday="valentine"] .holiday-fx span { text-shadow: none; }
+:root[data-holiday="georgia"] .holiday-fx span { text-shadow: 0 0 4px rgba(255, 255, 255, 0.8); }
+:root[data-holiday="newyear"] .holiday-fx span,
+:root[data-holiday="christmas"] .holiday-fx span { color: #dbeafe; text-shadow: 0 0 6px rgba(96, 165, 250, 0.6); }
+
+.holiday-fx.fx-rise span { top: auto; bottom: 0; animation-name: hRise; }
+
+@keyframes hFall {
+    from { transform: translate3d(0, -8vh, 0) rotate(0deg); }
+    to   { transform: translate3d(var(--dx, 40px), 108vh, 0) rotate(300deg); }
+}
+@keyframes hRise {
+    from { transform: translate3d(0, 8vh, 0) rotate(-10deg); }
+    to   { transform: translate3d(var(--dx, 40px), -108vh, 0) rotate(20deg); }
+}
+
+@media (max-width: 640px) {
+    .holiday-banner { font-size: 13px; gap: 8px; padding: 8px 40px 8px 12px; }
+}
+
+/* ---------- small design polish (always on) ---------- */
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible {
+    outline: 3px solid var(--teal);
+    outline-offset: 2px;
+}
+
+.product-card { box-shadow: var(--shadow-sm); }
+.product-card:hover { transform: translateY(-6px); box-shadow: var(--shadow-md); }
+
+.hero-title { text-wrap: balance; }
+
+/* categories become a swipeable row on phones instead of wrapping into many lines */
+@media (max-width: 640px) {
+    .category-filter {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scroll-snap-type: x proximity;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding-bottom: 6px;
+        margin-left: -20px;
+        margin-right: -20px;
+        padding-left: 20px;
+        padding-right: 20px;
+    }
+    .category-filter::-webkit-scrollbar { display: none; }
+    .category-chip { flex: 0 0 auto; scroll-snap-align: start; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .holiday-fx { display: none; }
+    .holiday-banner, .holiday-banner .hb-emoji { animation: none; }
+    :root[data-holiday] .main-header::after { animation: none; }
+    .product-card:hover { transform: none; }
+}
