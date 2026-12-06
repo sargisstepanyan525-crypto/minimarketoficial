@@ -15,11 +15,15 @@
 
     var LANGS = ['ka', 'en', 'ru', 'hy', 'tr', 'zh'];
 
+    // 2027 is the Year of the Goat (Chinese zodiac): mention it in the New Year greeting.
+    var GOAT_YEAR = 2027;
+    var GOAT_TEXT = { ka: ' — თხის წელი', en: ' — Year of the Goat', ru: ' — год Козы', hy: ' — Այծի տարի', tr: ' — Keçi yılı', zh: ' — 羊年' };
+
     // from/to = [month, day], inclusive. theme -> data-holiday value in holidays.css
     // fx = decoration characters, dir = 'fall' | 'rise' | 'none'
     var HOLIDAYS = [
-        { id: 'newyear', theme: 'newyear', from: [12, 1], to: [1, 2], emoji: '🎄', fx: ['❄', '❅', '✦', '❄'], dir: 'fall',
-          text: { ka: 'გილოცავთ ახალ წელს!', en: 'Happy New Year!', ru: 'С Новым годом!', hy: 'Շնորհավոր Նոր տարի!', tr: 'Yeni yılınız kutlu olsun!', zh: '新年快乐！' } },
+        { id: 'newyear', theme: 'newyear', from: [12, 1], to: [1, 2], emoji: '🎄', art: true, fx: ['❄', '❅', '❄', '✦', '🎁', '🐐'], dir: 'fall',
+          text: { ka: 'გილოცავთ ახალ {y} წელს!', en: 'Happy New Year {y}!', ru: 'С Новым {y} годом!', hy: 'Շնորհավոր Նոր {y} տարի!', tr: 'Yeni yılınız kutlu olsun {y}!', zh: '{y}新年快乐！' } },
         { id: 'christmas', theme: 'christmas', from: [1, 3], to: [1, 8], emoji: '⭐', fx: ['❄', '❅', '✦'], dir: 'fall',
           text: { ka: 'გილოცავთ შობას!', en: 'Merry Christmas!', ru: 'С Рождеством!', hy: 'Շնորհավոր Սուրբ Ծնունդ!', tr: 'Noeliniz kutlu olsun!', zh: '圣诞快乐！' } },
         { id: 'epiphany', theme: 'azure', from: [1, 18], to: [1, 19], emoji: '💧', fx: ['✦', '❅', '•'], dir: 'fall',
@@ -109,6 +113,9 @@
     else holiday = find(today);
     if (!holiday) return;
 
+    // the year being celebrated: in December it is next year
+    var nyYear = today.getMonth() === 11 ? today.getFullYear() + 1 : today.getFullYear();
+
     function currentLang() {
         var l = null;
         try { l = localStorage.getItem('mm_lang'); } catch (e) {}
@@ -136,7 +143,12 @@
             emojis[0].textContent = holiday.emoji;
             emojis[1].textContent = holiday.emoji;
             var textEl = bar.querySelector('.hb-text');
-            var setText = function () { textEl.textContent = holiday.text[currentLang()] || holiday.text.en; };
+            var setText = function () {
+                var lang = currentLang();
+                var t = (holiday.text[lang] || holiday.text.en).replace('{y}', nyYear);
+                if (holiday.id === 'newyear' && nyYear === GOAT_YEAR) t += GOAT_TEXT[lang] || GOAT_TEXT.en;
+                textEl.textContent = t;
+            };
             setText();
             new MutationObserver(setText).observe(root, { attributes: true, attributeFilter: ['lang'] });
             bar.querySelector('.hb-close').addEventListener('click', function () {
@@ -144,6 +156,18 @@
                 try { sessionStorage.setItem(closedKey, '1'); } catch (e) {}
             });
             document.body.insertBefore(bar, document.body.firstChild);
+        }
+
+        // big festive picture in the hero block (New Year: tree, goat, year)
+        var hero = document.querySelector('.hero-section');
+        if (holiday.art && hero) {
+            var art = document.createElement('div');
+            art.className = 'holiday-hero-art';
+            art.setAttribute('aria-hidden', 'true');
+            art.innerHTML = '<span class="ha-tree">🎄</span>' +
+                (nyYear === GOAT_YEAR ? '<span class="ha-goat">🐐</span>' : '<span class="ha-goat">🎁</span>') +
+                '<span class="ha-year">' + nyYear + '</span>';
+            hero.appendChild(art);
         }
 
         // falling / rising decorations
