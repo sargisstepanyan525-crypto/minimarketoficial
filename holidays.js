@@ -18,7 +18,7 @@
     // from/to = [month, day], inclusive. theme -> data-holiday value in holidays.css
     // fx = decoration characters, dir = 'fall' | 'rise' | 'none'
     var HOLIDAYS = [
-        { id: 'newyear', theme: 'newyear', from: [12, 20], to: [1, 2], emoji: '🎄', fx: ['❄', '❅', '✦', '❄'], dir: 'fall',
+        { id: 'newyear', theme: 'newyear', from: [4, 20], to: [1, 2], emoji: '🎄', fx: ['❄', '❅', '✦', '❄'], dir: 'fall',
           text: { ka: 'გილოცავთ ახალ წელს!', en: 'Happy New Year!', ru: 'С Новым годом!', hy: 'Շնորհավոր Նոր տարի!', tr: 'Yeni yılınız kutlu olsun!', zh: '新年快乐！' } },
         { id: 'christmas', theme: 'christmas', from: [1, 3], to: [1, 8], emoji: '⭐', fx: ['❄', '❅', '✦'], dir: 'fall',
           text: { ka: 'გილოცავთ შობას!', en: 'Merry Christmas!', ru: 'С Рождеством!', hy: 'Շնորհավոր Սուրբ Ծնունդ!', tr: 'Noeliniz kutlu olsun!', zh: '圣诞快乐！' } },
