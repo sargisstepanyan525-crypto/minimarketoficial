@@ -205,8 +205,37 @@
     to   { transform: translate3d(var(--dx, 40px), -108vh, 0) rotate(20deg); }
 }
 
+/* ---------- hero picture: tree + goat + year ---------- */
+.holiday-hero-art {
+    position: absolute;
+    right: 4%;
+    bottom: 8px;
+    z-index: 0;
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    pointer-events: none;
+    user-select: none;
+}
+.holiday-hero-art .ha-tree { font-size: 78px; line-height: 1; filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.45)); }
+.holiday-hero-art .ha-goat { font-size: 104px; line-height: 1; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.5)); animation: haBob 3.2s ease-in-out infinite; }
+.holiday-hero-art .ha-year {
+    align-self: center;
+    font-size: 56px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    color: transparent;
+    -webkit-text-stroke: 2px var(--h-accent);
+    text-shadow: 0 0 18px var(--h-glow);
+}
+@keyframes haBob { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-8px) rotate(3deg); } }
+
 @media (max-width: 640px) {
     .holiday-banner { font-size: 13px; gap: 8px; padding: 8px 40px 8px 12px; }
+    .holiday-hero-art { top: 118px; right: 12px; bottom: auto; gap: 4px; }
+    .holiday-hero-art .ha-tree { font-size: 36px; }
+    .holiday-hero-art .ha-goat { font-size: 50px; }
+    .holiday-hero-art .ha-year { display: none; }
 }
 
 /* ---------- small design polish (always on) ---------- */
@@ -240,7 +269,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 
 @media (prefers-reduced-motion: reduce) {
     .holiday-fx { display: none; }
-    .holiday-banner, .holiday-banner .hb-emoji { animation: none; }
+    .holiday-banner, .holiday-banner .hb-emoji, .holiday-hero-art .ha-goat { animation: none; }
     :root[data-holiday] .main-header::after { animation: none; }
     .product-card:hover { transform: none; }
 }
