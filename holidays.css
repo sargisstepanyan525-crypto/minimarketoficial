@@ -238,6 +238,53 @@
     .holiday-hero-art .ha-year { display: none; }
 }
 
+/* ---------- welcome card + music button ---------- */
+.holiday-welcome {
+    position: fixed;
+    left: 0;
+    right: 0;
+    margin: 0 auto;
+    width: max-content;
+    bottom: 78px;
+    z-index: 140;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: min(92vw, 460px);
+    padding: 12px 18px;
+    border-radius: 18px;
+    border: 1px solid var(--h-accent);
+    background: linear-gradient(135deg, rgba(var(--h-ink-rgb), 0.96), var(--h-hero2));
+    color: #ffffff;
+    box-shadow: 0 14px 40px -10px rgba(0, 0, 0, 0.6);
+    cursor: pointer;
+    animation: hwIn 0.5s ease both;
+}
+.holiday-welcome .hw-emoji { font-size: 30px; line-height: 1; }
+.holiday-welcome .hw-text { display: flex; flex-direction: column; gap: 2px; text-align: left; }
+.holiday-welcome strong { font-size: 15px; line-height: 1.3; }
+.holiday-welcome small { font-size: 12.5px; color: var(--h-accent); }
+@keyframes hwIn { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+
+.holiday-music-btn {
+    position: fixed;
+    left: 14px;
+    bottom: 18px;
+    z-index: 130;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    border: 2px solid var(--h-accent);
+    background: linear-gradient(135deg, var(--brass), var(--teal));
+    color: #ffffff;
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.55);
+}
+.holiday-music-btn.pending { animation: hmPulse 1.8s ease-in-out infinite; }
+@keyframes hmPulse { 0%, 100% { box-shadow: 0 0 0 0 var(--h-glow); } 50% { box-shadow: 0 0 0 12px rgba(255, 255, 255, 0); } }
+
 /* ---------- small design polish (always on) ---------- */
 a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible {
     outline: 3px solid var(--teal);
@@ -269,7 +316,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 
 @media (prefers-reduced-motion: reduce) {
     .holiday-fx { display: none; }
-    .holiday-banner, .holiday-banner .hb-emoji, .holiday-hero-art .ha-goat { animation: none; }
+    .holiday-banner, .holiday-banner .hb-emoji, .holiday-hero-art .ha-goat, .holiday-welcome, .holiday-music-btn.pending { animation: none; }
     :root[data-holiday] .main-header::after { animation: none; }
     .product-card:hover { transform: none; }
 }
