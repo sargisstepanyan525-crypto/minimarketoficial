@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MINI MARKET — панель</title>
+<style>
+:root{--bg:#0b1224;--card:#141d36;--line:#26335a;--tx:#eef3ff;--mut:#93a3c7;--ac:#22d3ee;--ok:#34d399;--bad:#f87171;--warn:#fbbf24}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,"Segoe UI",Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;background:#0e1730;border-bottom:1px solid var(--line);padding:10px 14px;display:flex;gap:8px;align-items:center}
+header h1{font-size:17px;margin:0;flex:1}
+button,input{font:inherit}
+button{background:var(--ac);color:#04212a;border:0;border-radius:10px;padding:9px 13px;font-weight:700}
+button.g{background:#1f2c52;color:var(--tx)}button.b{background:#3a1c25;color:#ffc5c5}
+input{background:#0e1730;border:1px solid var(--line);color:var(--tx);border-radius:10px;padding:9px 11px;width:100%}
+.wrap{max-width:820px;margin:0 auto;padding:12px}
+.tabs{display:flex;gap:8px;margin-bottom:10px}.tabs button{flex:1}.tabs .on{background:var(--ac);color:#04212a}.tabs button:not(.on){background:#1f2c52;color:var(--tx)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sp{flex:1}
+.st{display:inline-block;border-radius:99px;padding:2px 10px;font-size:13px;font-weight:700;background:#1f2c52}
+.st.new{background:#3a3210;color:var(--warn)}.st.accepted,.st.onway{background:#0f3a46;color:var(--ac)}.st.done{background:#0f3a2a;color:var(--ok)}.st.cancel{background:#3a1c25;color:var(--bad)}
+.mut{color:var(--mut);font-size:14px}.warn{color:var(--warn);font-size:14px}
+ul{margin:6px 0;padding-left:20px}
+.p{display:grid;grid-template-columns:1fr 84px;gap:8px;align-items:center}
+.p small{display:block;color:var(--mut)}
+label.t{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--mut)}
+#login{max-width:340px;margin:18vh auto;padding:0 14px}
+</style></head><body>
+<div id="login"><div class="card"><h2 style="margin-top:0">MINI MARKET</h2><p class="mut">Вход для владельца</p>
+<input id="pw" type="password" placeholder="Пароль" autocomplete="current-password"><div style="height:10px"></div>
+<button onclick="login()" style="width:100%">Войти</button><p id="err" class="warn"></p></div></div>
+<div id="app" style="display:none">
+<header><h1>MINI MARKET</h1><button class="g" onclick="load()">Обновить</button><button class="g" onclick="logout()">Выйти</button></header>
+<div class="wrap"><div class="tabs"><button id="t1" class="on" onclick="tab(1)">Заказы</button><button id="t2" onclick="tab(2)">Товары</button></div>
+<div id="orders"></div>
+<div id="prods" style="display:none"><input id="f" placeholder="Поиск товара..." oninput="drawP()" style="margin-bottom:10px"><div id="plist"></div></div></div></div>
+<script>
+var T=localStorage.getItem('mm_admin')||'',ST={},OR=[],PR=[],timer;
+function api(path,body){return fetch(path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json','Authorization':'Bearer '+T},body:body?JSON.stringify(body):undefined}).then(function(r){if(r.status==401){logout();throw 0}return r.json()})}
+function login(){fetch('/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:document.getElementById('pw').value})}).then(function(r){return r.json()}).then(function(j){
+ if(j.token){T=j.token;localStorage.setItem('mm_admin',T);start()}else document.getElementById('err').textContent=j.error=='too many'?'Слишком много попыток, подождите':'Неверный пароль'})}
+function logout(){T='';localStorage.removeItem('mm_admin');clearInterval(timer);document.getElementById('app').style.display='none';document.getElementById('login').style.display='block'}
+function start(){document.getElementById('login').style.display='none';document.getElementById('app').style.display='block';load();clearInterval(timer);timer=setInterval(function(){if(document.getElementById('prods').style.display=='none')loadO()},20000)}
+function tab(n){document.getElementById('orders').style.display=n==1?'block':'none';document.getElementById('prods').style.display=n==2?'block':'none';
+ document.getElementById('t1').className=n==1?'on':'';document.getElementById('t2').className=n==2?'on':''}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function loadO(){return api('/api/admin/orders').then(function(j){OR=j.orders;ST=j.statuses;drawO()})}
+function load(){loadO();api('/api/admin/products').then(function(j){PR=j.items;drawP()})}
+function drawO(){var h='';if(!OR.length)h='<p class="mut">Заказов пока нет</p>';
+ OR.forEach(function(o){var d=new Date(o.created*1000).toLocaleString('ru-RU',{timeZone:'Asia/Tbilisi'});
+  h+='<div class="card"><div class="row"><b>№'+o.id+'</b><span class="st '+o.status+'">'+esc(ST[o.status]||o.status)+'</span><span class="sp"></span><span class="mut">'+d+'</span></div>'
+  +'<div>'+esc(o.name)+' · <a style="color:var(--ac)" href="tel:+995'+esc(o.phone)+'">+995'+esc(o.phone)+'</a></div><div class="mut">'+esc(o.zone)+' · '+esc(o.address)+'</div><ul>'
+  +o.items.map(function(i){return '<li>'+esc(i.name)+' — '+i.qty+' шт</li>'}).join('')+'</ul>'
+  +'<div><b>'+o.total.toFixed(2)+' ₾</b> <span class="mut">(товары '+o.subtotal.toFixed(2)+' + доставка '+o.delivery.toFixed(2)+')</span></div>'
+  +(o.flags?'<div class="warn">⚠️ '+esc(o.flags)+'</div>':'')
+  +'<div class="row" style="margin-top:8px">'+['accepted','onway','done','cancel'].map(function(s){return '<button class="'+(s=='cancel'?'b':'g')+'" onclick="setS('+o.id+',\''+s+'\')">'+esc(ST[s])+'</button>'}).join('')+'</div></div>'});
+ document.getElementById('orders').innerHTML=h}
+function setS(id,s){api('/api/admin/status',{id:id,status:s}).then(loadO)}
+function drawP(){var f=document.getElementById('f').value.toLowerCase(),h='';
+ PR.forEach(function(p,i){if(f&&p.name.toLowerCase().indexOf(f)<0)return;
+  h+='<div class="card"><div class="p"><div>'+esc(p.name)+'<small>цена в каталоге: '+p.price.toFixed(2)+' ₾</small></div><input type="number" step="0.01" inputmode="decimal" value="'+(p.price_ov||'')+'" placeholder="'+p.price.toFixed(2)+'" id="pp'+i+'"></div>'
+  +'<div class="row" style="margin-top:8px"><label class="t"><input type="checkbox" style="width:auto" id="ps'+i+'"'+(p.soldout?' checked':'')+'> нет в наличии</label><label class="t"><input type="checkbox" style="width:auto" id="ph'+i+'"'+(p.hidden?' checked':'')+'> скрыть</label><span class="sp"></span><button onclick="saveP('+i+')">Сохранить</button></div></div>'});
+ document.getElementById('plist').innerHTML=h||'<p class="mut">Ничего не найдено</p>'}
+function saveP(i){var p=PR[i],v=document.getElementById('pp'+i).value;
+ api('/api/admin/override',{name:p.name,price:v,soldout:document.getElementById('ps'+i).checked,hidden:document.getElementById('ph'+i).checked}).then(function(){load()})}
+document.getElementById('pw').addEventListener('keydown',function(e){if(e.key=='Enter')login()});
+if(T)start();
+</script></body></html>
