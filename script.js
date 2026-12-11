@@ -15,7 +15,7 @@ const WEB3FORMS_ACCESS_KEY = "5c6ec571-bc5b-4d67-b235-26c5655fb970";
 // Адрес сервера магазина (заказы в Telegram, панель цен и наличия).
 // Пока пусто - сайт работает как раньше (заказы только на почту через Web3Forms).
 // Когда сервер готов, впишите сюда адрес, например: "https://mm-api.duckdns.org"
-const MM_API = "";
+const MM_API = "https://sgmarket-api.duckdns.org";
 // true = заказ дополнительно дублируется на почту (запасной канал)
 const MM_EMAIL_BACKUP = true;
 
