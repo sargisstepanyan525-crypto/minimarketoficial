@@ -39,7 +39,16 @@ db.execute("""CREATE TABLE IF NOT EXISTS orders(
   items TEXT, subtotal REAL, delivery REAL, total REAL, extra TEXT, status TEXT DEFAULT 'new',
   tg_message INTEGER, flags TEXT DEFAULT '')""")
 db.execute("CREATE TABLE IF NOT EXISTS overrides(name TEXT PRIMARY KEY, price REAL, hidden INTEGER DEFAULT 0, soldout INTEGER DEFAULT 0)")
+try:
+    db.execute("ALTER TABLE overrides ADD COLUMN stock INTEGER")
+except sqlite3.OperationalError:
+    pass
+db.execute("""CREATE TABLE IF NOT EXISTS added(
+  name TEXT PRIMARY KEY, price REAL, image TEXT DEFAULT '', stock INTEGER, soldout INTEGER DEFAULT 0,
+  hidden INTEGER DEFAULT 0, created INTEGER)""")
 db.commit()
+IMG_DIR = os.path.join(BASE, "img")
+os.makedirs(IMG_DIR, exist_ok=True)
 
 
 def q(sql, args=(), one=False, commit=False):
@@ -70,8 +79,29 @@ def catalog():
 
 
 def overrides():
-    return {r["name"]: {"price": r["price"], "hidden": bool(r["hidden"]), "soldout": bool(r["soldout"])}
+    return {r["name"]: {"price": r["price"], "hidden": bool(r["hidden"]), "soldout": bool(r["soldout"]), "stock": r["stock"]}
             for r in q("SELECT * FROM overrides")}
+
+
+def added_rows():
+    return q("SELECT * FROM added ORDER BY created DESC")
+
+
+def adjust_stock(items, sign):
+    """sign=-1: списать товар при заказе, +1: вернуть при отмене. Возвращает список (имя, остаток) где осталось мало."""
+    low = []
+    names_added = {a["name"] for a in added_rows()}
+    for i in items:
+        d = sign * int(i["qty"])
+        if i["name"] in names_added:
+            q("UPDATE added SET stock=MAX(0, stock+?) WHERE name=? AND stock IS NOT NULL", (d, i["name"]), commit=True)
+            r = q("SELECT stock FROM added WHERE name=?", (i["name"],), one=True)
+        else:
+            q("UPDATE overrides SET stock=MAX(0, stock+?) WHERE name=? AND stock IS NOT NULL", (d, i["name"]), commit=True)
+            r = q("SELECT stock FROM overrides WHERE name=?", (i["name"],), one=True)
+        if sign < 0 and r and r["stock"] is not None and r["stock"] <= 3:
+            low.append((i["name"], r["stock"]))
+    return low
 
 
 # ---------------- Telegram ----------------
@@ -88,10 +118,33 @@ def tg(method, data):
         return None
 
 
+def wa_link(o):
+    d = re.sub(r"\D", "", o["phone"] or "")
+    if d.startswith("995"):
+        d = d[3:]
+    if len(d) != 9:
+        return None
+    st = o["status"]
+    if st == "onway":
+        t = "გამარჯობა! თქვენი შეკვეთა №%d გზაშია, მალე მოგიტანთ. MINI MARKET" % o["id"]
+    elif st == "done":
+        t = "თქვენი შეკვეთა №%d მიტანილია. გმადლობთ, რომ გვირჩევთ! MINI MARKET" % o["id"]
+    elif st == "cancel":
+        t = "ვწუხვართ, თქვენი შეკვეთა №%d გაუქმდა. დაგვიკავშირდით: 500 22 48 22. MINI MARKET" % o["id"]
+    else:
+        t = "გამარჯობა! თქვენი შეკვეთა №%d მიღებულია. ჯამი: %.2f ₾. MINI MARKET" % (o["id"], o["total"])
+    return "https://wa.me/995%s?text=%s" % (d, urllib.parse.quote(t))
+
+
 def keyboard(oid):
-    return {"inline_keyboard": [
+    rows = [
         [{"text": "✅ Принять", "callback_data": "s:%d:accepted" % oid}, {"text": "🚚 В пути", "callback_data": "s:%d:onway" % oid}],
-        [{"text": "✔️ Доставлен", "callback_data": "s:%d:done" % oid}, {"text": "❌ Отмена", "callback_data": "s:%d:cancel" % oid}]]}
+        [{"text": "✔️ Доставлен", "callback_data": "s:%d:done" % oid}, {"text": "❌ Отмена", "callback_data": "s:%d:cancel" % oid}]]
+    o = q("SELECT id,phone,status,total FROM orders WHERE id=?", (oid,), one=True)
+    link = wa_link(o) if o else None
+    if link:
+        rows.append([{"text": "💬 Написать клиенту (WhatsApp)", "url": link}])
+    return {"inline_keyboard": rows}
 
 
 def order_text(o):
@@ -114,7 +167,17 @@ def push_order(oid):
 def set_status(oid, status, edit=True):
     if status not in STATUSES:
         return False
+    prev = q("SELECT status,items FROM orders WHERE id=?", (oid,), one=True)
     q("UPDATE orders SET status=? WHERE id=?", (status, oid), commit=True)
+    if prev and prev["status"] != status:
+        try:
+            its = json.loads(prev["items"])
+            if status == "cancel":
+                adjust_stock(its, +1)
+            elif prev["status"] == "cancel":
+                adjust_stock(its, -1)
+        except Exception as e:
+            print("stock adjust:", e)
     o = q("SELECT * FROM orders WHERE id=?", (oid,), one=True)
     if o and edit and o["tg_message"]:
         tg("editMessageText", {"chat_id": TG_CHAT, "message_id": o["tg_message"], "text": order_text(o),
@@ -176,6 +239,15 @@ def check_token(tok):
         return False
 
 
+def parse_stock(v):
+    if v in (None, ""):
+        return None
+    try:
+        return max(0, min(100000, int(float(v))))
+    except (TypeError, ValueError):
+        return None
+
+
 def clean(v, n=300):
     return re.sub(r"[\x00-\x08\x0b-\x1f]", "", str(v or ""))[:n].strip()
 
@@ -208,9 +280,9 @@ class H(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(raw)
 
-    def body(self):
+    def body(self, limit=40000):
         n = int(self.headers.get("Content-Length") or 0)
-        if n > 40000:
+        if n > limit:
             raise ValueError("big")
         return json.loads(self.rfile.read(n) or b"{}")
 
@@ -225,7 +297,39 @@ class H(BaseHTTPRequestHandler):
         if p == "/api/health":
             return self.send(200, {"ok": True})
         if p == "/api/overrides":
-            return self.send(200, {"items": overrides()})
+            add = [{"name": a["name"], "price": a["price"], "image": a["image"], "stock": a["stock"], "soldout": bool(a["soldout"])}
+                   for a in added_rows() if not a["hidden"]]
+            return self.send(200, {"items": overrides(), "added": add})
+        if p.startswith("/img/"):
+            fn = p[5:]
+            if not re.fullmatch(r"[a-f0-9]{16}\.jpg", fn) or not os.path.exists(os.path.join(IMG_DIR, fn)):
+                return self.send(404, {"error": "not found"})
+            raw = open(os.path.join(IMG_DIR, fn), "rb").read()
+            self.send_response(200)
+            self.send_header("Content-Type", "image/jpeg")
+            self.send_header("Content-Length", str(len(raw)))
+            self.send_header("Cache-Control", "public, max-age=86400")
+            self.end_headers()
+            self.wfile.write(raw)
+            return
+        if p == "/api/track":
+            if limited(self.ip(), "track", 30, 600):
+                return self.send(429, {"error": "too many"})
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            try:
+                oid = int(qs.get("id", [""])[0])
+            except ValueError:
+                return self.send(404, {"error": "not found"})
+            ph = re.sub(r"\D", "", qs.get("phone", [""])[0])
+            if ph.startswith("995"):
+                ph = ph[3:]
+            o = q("SELECT id,created,phone,status,total FROM orders WHERE id=?", (oid,), one=True)
+            ophone = re.sub(r"\D", "", o["phone"]) if o else ""
+            if ophone.startswith("995"):
+                ophone = ophone[3:]
+            if not o or len(ph) != 9 or not hmac.compare_digest(ph, ophone):
+                return self.send(404, {"error": "not found"})
+            return self.send(200, {"id": o["id"], "status": o["status"], "created": o["created"], "total": o["total"]})
         if p in ("/", "/admin"):
             return self.send(200, ADMIN_HTML, "text/html; charset=utf-8")
         if p == "/api/admin/orders":
@@ -240,16 +344,19 @@ class H(BaseHTTPRequestHandler):
                 return self.send(401, {"error": "auth"})
             ov = overrides()
             items = [{"name": c["name"], "price": c["price"], "price_ov": ov.get(c["name"], {}).get("price"),
-                      "hidden": ov.get(c["name"], {}).get("hidden", False), "soldout": ov.get(c["name"], {}).get("soldout", False)}
+                      "hidden": ov.get(c["name"], {}).get("hidden", False), "soldout": ov.get(c["name"], {}).get("soldout", False),
+                      "stock": ov.get(c["name"], {}).get("stock"), "added": False, "image": ""}
                      for c in catalog()]
-            return self.send(200, {"items": items})
+            mine = [{"name": a["name"], "price": a["price"], "price_ov": None, "hidden": bool(a["hidden"]), "soldout": bool(a["soldout"]),
+                     "stock": a["stock"], "added": True, "image": a["image"]} for a in added_rows()]
+            return self.send(200, {"items": mine + items})
         self.send(404, {"error": "not found"})
 
     def do_POST(self):
         p = urllib.parse.urlparse(self.path).path
         ip = self.ip()
         try:
-            d = self.body()
+            d = self.body(600000 if p == "/api/admin/upload" else 40000)
         except Exception:
             return self.send(400, {"error": "bad json"})
         if p == "/api/order":
@@ -266,7 +373,10 @@ class H(BaseHTTPRequestHandler):
                 return self.send(400, {"error": "bad order"})
             flags = []
             prices = {c["name"]: c["price"] for c in catalog()}
+            prices.update({a["name"]: a["price"] for a in added_rows()})
             ov = overrides()
+            stocks = {k: v["stock"] for k, v in ov.items() if v.get("stock") is not None}
+            stocks.update({a["name"]: a["stock"] for a in added_rows() if a["stock"] is not None})
             for i in items:
                 real = ov.get(i["name"], {}).get("price") or prices.get(i["name"])
                 if real is None:
@@ -275,13 +385,19 @@ class H(BaseHTTPRequestHandler):
                     flags.append("цена %s: в корзине %.2f, в каталоге %.2f" % (i["name"], i["price"], real))
                 if ov.get(i["name"], {}).get("soldout"):
                     flags.append("нет в наличии: " + i["name"])
+                if i["name"] in stocks and i["qty"] > stocks[i["name"]]:
+                    flags.append("мало на складе: %s (осталось %d, заказано %d)" % (i["name"], stocks[i["name"]], i["qty"]))
             extra = clean(d.get("extra"), 1500)
             q("INSERT INTO orders(created,name,phone,zone,address,items,subtotal,delivery,total,extra,flags) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
               (int(time.time()), clean(d.get("name"), 120), clean(d.get("phone"), 20), clean(d.get("zone"), 120),
                clean(d.get("address"), 300), json.dumps(items, ensure_ascii=False), subtotal, delivery,
                round(subtotal + delivery, 2), extra, "; ".join(flags)[:600]), commit=True)
             oid = q("SELECT last_insert_rowid() AS i", one=True)["i"]
+            low = adjust_stock(items, -1)
             threading.Thread(target=push_order, args=(oid,), daemon=True).start()
+            if low:
+                tg("sendMessage", {"chat_id": TG_CHAT, "text": "📉 Заканчивается:\n" + "\n".join(
+                    "• %s — осталось %d" % (n, c) for n, c in low)})
             return self.send(200, {"ok": True, "id": oid})
         if p == "/api/admin/login":
             if limited(ip, "login", 6, 600):
@@ -297,9 +413,61 @@ class H(BaseHTTPRequestHandler):
             name = clean(d.get("name"), 150)
             price = d.get("price")
             price = float(price) if price not in (None, "") else None
-            q("INSERT INTO overrides(name,price,hidden,soldout) VALUES(?,?,?,?) ON CONFLICT(name) DO UPDATE SET price=excluded.price,hidden=excluded.hidden,soldout=excluded.soldout",
-              (name, price, 1 if d.get("hidden") else 0, 1 if d.get("soldout") else 0), commit=True)
+            stock = parse_stock(d.get("stock"))
+            if name in {a["name"] for a in added_rows()}:
+                if price is None:
+                    return self.send(400, {"error": "price"})
+                q("UPDATE added SET price=?, stock=?, soldout=?, hidden=? WHERE name=?",
+                  (price, stock, 1 if d.get("soldout") else 0, 1 if d.get("hidden") else 0, name), commit=True)
+                return self.send(200, {"ok": True})
+            q("INSERT INTO overrides(name,price,hidden,soldout,stock) VALUES(?,?,?,?,?) ON CONFLICT(name) DO UPDATE SET price=excluded.price,hidden=excluded.hidden,soldout=excluded.soldout,stock=excluded.stock",
+              (name, price, 1 if d.get("hidden") else 0, 1 if d.get("soldout") else 0, stock), commit=True)
             return self.send(200, {"ok": True})
+        if p == "/api/admin/add":
+            name = clean(d.get("name"), 150).strip()
+            try:
+                price = round(float(d.get("price")), 2)
+            except (TypeError, ValueError):
+                return self.send(400, {"error": "Укажите цену"})
+            if not name or price <= 0 or price > 100000:
+                return self.send(400, {"error": "Проверьте название и цену"})
+            if name in {c["name"] for c in catalog()} or name in {a["name"] for a in added_rows()}:
+                return self.send(400, {"error": "Такой товар уже есть"})
+            image = clean(d.get("image"), 80)
+            if image and not re.fullmatch(r"/img/[a-f0-9]{16}\.jpg", image):
+                image = ""
+            q("INSERT INTO added(name,price,image,stock,soldout,hidden,created) VALUES(?,?,?,?,0,0,?)",
+              (name, price, image, parse_stock(d.get("stock")), int(time.time())), commit=True)
+            return self.send(200, {"ok": True})
+        if p == "/api/admin/remove":
+            name = clean(d.get("name"), 150)
+            if name in {a["name"] for a in added_rows()}:
+                q("DELETE FROM added WHERE name=?", (name,), commit=True)
+            else:
+                q("INSERT INTO overrides(name,hidden) VALUES(?,1) ON CONFLICT(name) DO UPDATE SET hidden=1", (name,), commit=True)
+            return self.send(200, {"ok": True})
+        if p == "/api/admin/setimage":
+            name = clean(d.get("name"), 150)
+            image = clean(d.get("image"), 80)
+            if not re.fullmatch(r"/img/[a-f0-9]{16}\.jpg", image):
+                return self.send(400, {"error": "image"})
+            q("UPDATE added SET image=? WHERE name=?", (image, name), commit=True)
+            return self.send(200, {"ok": True})
+        if p == "/api/admin/upload":
+            import base64
+            data = str(d.get("data", ""))
+            if "," in data[:60]:
+                data = data.split(",", 1)[1]
+            try:
+                raw = base64.b64decode(data, validate=False)
+            except Exception:
+                return self.send(400, {"error": "bad image"})
+            if len(raw) < 500 or len(raw) > 400000 or raw[:3] != b"\xff\xd8\xff":
+                return self.send(400, {"error": "Нужна фотография JPEG до 400 КБ"})
+            fn = secrets.token_hex(8) + ".jpg"
+            with open(os.path.join(IMG_DIR, fn), "wb") as f:
+                f.write(raw)
+            return self.send(200, {"ok": True, "image": "/img/" + fn})
         self.send(404, {"error": "not found"})
 
 

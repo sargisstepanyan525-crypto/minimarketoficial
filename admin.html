@@ -20,6 +20,10 @@ input{background:#0e1730;border:1px solid var(--line);color:var(--tx);border-rad
 ul{margin:6px 0;padding-left:20px}
 .p{display:grid;grid-template-columns:1fr 84px;gap:8px;align-items:center}
 .p small{display:block;color:var(--mut)}
+.chip{padding:6px 12px;border-radius:99px;background:#1f2c52;color:var(--tx);font-size:14px}.chip.on{background:var(--ac);color:#04212a}
+.bd{display:inline-block;font-size:12px;border-radius:6px;padding:1px 7px;margin-right:4px;background:#1f2c52;color:var(--mut)}.bd.r{background:#3a1c25;color:var(--bad)}.bd.y{background:#3a3210;color:var(--warn)}.bd.g{background:#0f3a2a;color:var(--ok)}
+.th{width:54px;height:54px;border-radius:10px;object-fit:cover;background:#fff}
+input.n{width:84px}
 label.t{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--mut)}
 #login{max-width:340px;margin:18vh auto;padding:0 14px}
 </style></head><body>
@@ -30,7 +34,17 @@ label.t{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--mut)}
 <header><h1>MINI MARKET</h1><button class="g" onclick="load()">Обновить</button><button class="g" onclick="logout()">Выйти</button></header>
 <div class="wrap"><div class="tabs"><button id="t1" class="on" onclick="tab(1)">Заказы</button><button id="t2" onclick="tab(2)">Товары</button></div>
 <div id="orders"></div>
-<div id="prods" style="display:none"><input id="f" placeholder="Поиск товара..." oninput="drawP()" style="margin-bottom:10px"><div id="plist"></div></div></div></div>
+<div id="prods" style="display:none">
+<button onclick="toggleAdd()" style="width:100%;margin-bottom:10px">➕ Добавить новый товар</button>
+<div id="addf" class="card" style="display:none"><b>Новый товар</b>
+<div style="height:8px"></div><input id="an" placeholder="Название товара">
+<div style="height:8px"></div><input id="ap" type="number" step="0.01" inputmode="decimal" placeholder="Цена, ₾">
+<div style="height:8px"></div><input id="as" type="number" inputmode="numeric" placeholder="Сколько штук есть (пусто = не считать)">
+<div style="height:8px"></div><label class="mut">Фото товара (из галереи или камера):</label>
+<input id="af" type="file" accept="image/*" onchange="prevImg(this,'apv')"><img id="apv" style="display:none;max-width:120px;border-radius:10px;margin-top:8px">
+<div style="height:10px"></div><button onclick="addP()" style="width:100%">Добавить товар</button><p id="aerr" class="warn"></p></div>
+<input id="f" placeholder="Поиск товара..." oninput="drawP()" style="margin-bottom:8px">
+<div class="row" id="chips" style="margin-bottom:10px"></div><div id="plist"></div></div></div></div>
 <script>
 var T=localStorage.getItem('mm_admin')||'',ST={},OR=[],PR=[],timer;
 function api(path,body){return fetch(path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json','Authorization':'Bearer '+T},body:body?JSON.stringify(body):undefined}).then(function(r){if(r.status==401){logout();throw 0}return r.json()})}
@@ -53,13 +67,37 @@ function drawO(){var h='';if(!OR.length)h='<p class="mut">Заказов пок�
   +'<div class="row" style="margin-top:8px">'+['accepted','onway','done','cancel'].map(function(s){return '<button class="'+(s=='cancel'?'b':'g')+'" onclick="setS('+o.id+',\''+s+'\')">'+esc(ST[s])+'</button>'}).join('')+'</div></div>'});
  document.getElementById('orders').innerHTML=h}
 function setS(id,s){api('/api/admin/status',{id:id,status:s}).then(loadO)}
+var FL='all',FLS=[['all','Все'],['mine','Мои'],['low','Мало'],['out','Нет в наличии'],['hid','Скрытые']];
+function setF(k){FL=k;drawP()}
+function toggleAdd(){var e=document.getElementById('addf');e.style.display=e.style.display=='none'?'block':'none'}
+function prevImg(inp,id){var im=document.getElementById(id);if(inp.files&&inp.files[0]){im.src=URL.createObjectURL(inp.files[0]);im.style.display='block'}}
+function shrink(file){return new Promise(function(res,rej){var im=new Image();im.onload=function(){var m=640,w=im.width,h=im.height,k=Math.min(1,m/Math.max(w,h));
+ var c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
+ res(c.toDataURL('image/jpeg',0.8))};im.onerror=function(){rej()};im.src=URL.createObjectURL(file)})}
+function upload(file){return shrink(file).then(function(d){return api('/api/admin/upload',{data:d})})}
+function addP(){var err=document.getElementById('aerr');err.textContent='';var f=document.getElementById('af').files[0];
+ var go=function(img){api('/api/admin/add',{name:document.getElementById('an').value,price:document.getElementById('ap').value,stock:document.getElementById('as').value,image:img||''}).then(function(j){
+  if(j.ok){['an','ap','as','af'].forEach(function(i){document.getElementById(i).value=''});document.getElementById('apv').style.display='none';toggleAdd();load()}else err.textContent=j.error||'Ошибка'})};
+ if(f){upload(f).then(function(j){if(j.ok)go(j.image);else err.textContent=j.error||'Фото не загрузилось'}).catch(function(){err.textContent='Не удалось прочитать фото'})}else go('')}
 function drawP(){var f=document.getElementById('f').value.toLowerCase(),h='';
+ document.getElementById('chips').innerHTML=FLS.map(function(c){return '<button class="chip'+(FL==c[0]?' on':'')+'" onclick="setF(\''+c[0]+'\')">'+c[1]+'</button>'}).join('');
  PR.forEach(function(p,i){if(f&&p.name.toLowerCase().indexOf(f)<0)return;
-  h+='<div class="card"><div class="p"><div>'+esc(p.name)+'<small>цена в каталоге: '+p.price.toFixed(2)+' ₾</small></div><input type="number" step="0.01" inputmode="decimal" value="'+(p.price_ov||'')+'" placeholder="'+p.price.toFixed(2)+'" id="pp'+i+'"></div>'
-  +'<div class="row" style="margin-top:8px"><label class="t"><input type="checkbox" style="width:auto" id="ps'+i+'"'+(p.soldout?' checked':'')+'> нет в наличии</label><label class="t"><input type="checkbox" style="width:auto" id="ph'+i+'"'+(p.hidden?' checked':'')+'> скрыть</label><span class="sp"></span><button onclick="saveP('+i+')">Сохранить</button></div></div>'});
+  var out=p.soldout||(p.stock!==null&&p.stock!==undefined&&p.stock<=0),low=!out&&p.stock!==null&&p.stock!==undefined&&p.stock<=5;
+  if(FL=='mine'&&!p.added)return;if(FL=='low'&&!low)return;if(FL=='out'&&!out)return;if(FL=='hid'&&!p.hidden)return;
+  var base=p.added?'':'<small>цена в каталоге: '+p.price.toFixed(2)+' ₾</small>';
+  var pv=p.added?p.price:(p.price_ov||''),ph=p.added?'':p.price.toFixed(2);
+  var img=p.added&&p.image?'<img class="th" src="'+esc(p.image)+'">':'';
+  var bds=(p.added?'<span class="bd g">мой</span>':'')+(p.hidden?'<span class="bd r">скрыт</span>':'')+(out?'<span class="bd r">нет в наличии</span>':'')+(low?'<span class="bd y">мало: '+p.stock+'</span>':(p.stock!=null&&!out?'<span class="bd">осталось: '+p.stock+'</span>':''));
+  h+='<div class="card"><div class="p"><div class="row">'+img+'<div>'+esc(p.name)+base+'<div>'+bds+'</div></div></div><input type="number" step="0.01" inputmode="decimal" value="'+pv+'" placeholder="'+ph+'" id="pp'+i+'"></div>'
+  +'<div class="row" style="margin-top:8px"><label class="t">Остаток<input class="n" type="number" inputmode="numeric" id="pk'+i+'" value="'+(p.stock==null?'':p.stock)+'" placeholder="—"></label>'
+  +'<label class="t"><input type="checkbox" style="width:auto" id="ps'+i+'"'+(p.soldout?' checked':'')+'> нет в наличии</label><label class="t"><input type="checkbox" style="width:auto" id="ph'+i+'"'+(p.hidden?' checked':'')+'> скрыть</label></div>'
+  +'<div class="row" style="margin-top:8px">'+(p.added?'<label class="g" style="padding:9px 13px;border-radius:10px;background:#1f2c52">📷 Фото<input type="file" accept="image/*" style="display:none" onchange="chImg('+i+',this)"></label>':'')
+  +'<button class="b" onclick="delP('+i+')">'+(p.added?'Удалить':'Убрать с сайта')+'</button><span class="sp"></span><button onclick="saveP('+i+')">Сохранить</button></div></div>'});
  document.getElementById('plist').innerHTML=h||'<p class="mut">Ничего не найдено</p>'}
 function saveP(i){var p=PR[i],v=document.getElementById('pp'+i).value;
- api('/api/admin/override',{name:p.name,price:v,soldout:document.getElementById('ps'+i).checked,hidden:document.getElementById('ph'+i).checked}).then(function(){load()})}
+ api('/api/admin/override',{name:p.name,price:v,stock:document.getElementById('pk'+i).value,soldout:document.getElementById('ps'+i).checked,hidden:document.getElementById('ph'+i).checked}).then(function(j){if(j.error)alert(j.error);load()})}
+function delP(i){var p=PR[i];if(!confirm((p.added?'Удалить навсегда: ':'Убрать с сайта: ')+p.name+'?'))return;api('/api/admin/remove',{name:p.name}).then(load)}
+function chImg(i,inp){var f=inp.files[0];if(!f)return;upload(f).then(function(j){if(!j.ok){alert(j.error||'Ошибка');return}api('/api/admin/setimage',{name:PR[i].name,image:j.image}).then(load)})}
 document.getElementById('pw').addEventListener('keydown',function(e){if(e.key=='Enter')login()});
 if(T)start();
 </script></body></html>

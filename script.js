@@ -310,7 +310,13 @@ function attachRippleEffect(selector) {
     });
 }
 
+function lowStockLabel(n) {
+    const m = { ka: 'დარჩა: ', en: 'Left: ', ru: 'Осталось: ', hy: 'Մնացել է՝ ', tr: 'Kaldı: ', zh: '仅剩：' };
+    return (m[currentLang] || m.en) + n;
+}
+
 function renderProducts(products) {
+    window.__rendered = products || [];
     const container = document.getElementById('product-list');
     container.innerHTML = '';
 
@@ -339,6 +345,7 @@ function renderProducts(products) {
             </div>
             ${originBadge}
             <div class="product-title">${displayName}</div>
+            ${(!item.soldout && item.stock !== null && item.stock !== undefined && item.stock <= 5) ? `<div style="color:#fbbf24;font-size:12px;font-weight:700;text-align:center;margin:2px 0">${lowStockLabel(item.stock)}</div>` : ''}
             <div class="qty-stepper">
                 <button type="button" class="qty-btn" onclick="adjustQty(${i}, -1)">-</button>
                 <span class="qty-value" id="qty-${i}">1</span>
@@ -361,6 +368,8 @@ function adjustQty(i, delta) {
     let val = parseInt(span.innerText, 10) + delta;
     if (val < 1) val = 1;
     if (val > 99) val = 99;
+    const it = (window.__rendered || [])[i];
+    if (it && it.stock !== null && it.stock !== undefined && it.stock > 0 && val > it.stock) val = it.stock;
     span.innerText = val;
 }
 
@@ -798,6 +807,25 @@ function appendAIMessage(text, sender) {
     box.scrollTop = box.scrollHeight;
 }
 
+// Ссылка на страницу статуса заказа (только если заказ дошёл до нашего сервера).
+function appendTrackLink() {
+    try {
+        const last = JSON.parse(localStorage.getItem('mm_last_order') || 'null');
+        if (!last || !last.id) return;
+        const box = document.getElementById('ai-messages-box');
+        const div = document.createElement('div');
+        div.className = 'chat-bubble bot';
+        const labels = { ka: 'შეკვეთის სტატუსი', en: 'Track your order', ru: 'Статус заказа', hy: 'Պատվերի կարգավիճակ', tr: 'Sipariş durumu', zh: '订单状态' };
+        const a = document.createElement('a');
+        a.href = 'track.html?id=' + encodeURIComponent(last.id) + '&phone=' + encodeURIComponent(last.phone);
+        a.textContent = '📦 №' + last.id + ' — ' + (labels[currentLang] || labels.en);
+        a.style.cssText = 'color:inherit;font-weight:700;text-decoration:underline';
+        div.appendChild(a);
+        box.appendChild(div);
+        box.scrollTop = box.scrollHeight;
+    } catch (e) { /* ignore */ }
+}
+
 function copyIBAN() {
     const iban = document.getElementById('iban-code').innerText;
     navigator.clipboard.writeText(iban).then(() => {
@@ -892,7 +920,9 @@ async function loadOverrides() {
         const timer = setTimeout(() => ctl.abort(), 4000);
         const res = await fetch(MM_API + '/api/overrides', { signal: ctl.signal });
         clearTimeout(timer);
-        const ov = (await res.json()).items || {};
+        const data = await res.json();
+        const ov = data.items || {};
+        const hasStock = v => v !== null && v !== undefined;
         allProducts = allProducts
             .filter(p => !(ov[p.name] && ov[p.name].hidden))
             .map(p => {
@@ -900,9 +930,22 @@ async function loadOverrides() {
                 if (!o) return p;
                 return Object.assign({}, p, {
                     price: (o.price !== null && o.price !== undefined) ? Number(o.price) : p.price,
-                    soldout: !!o.soldout
+                    stock: hasStock(o.stock) ? Number(o.stock) : null,
+                    soldout: !!o.soldout || (hasStock(o.stock) && Number(o.stock) <= 0)
                 });
             });
+        // Товары, добавленные владельцем через панель
+        const known = new Set(allProducts.map(p => p.name));
+        (data.added || []).forEach(a => {
+            if (known.has(a.name)) return;
+            allProducts.unshift({
+                name: a.name,
+                price: Number(a.price),
+                imageUrl: a.image ? (a.image.charAt(0) === '/' ? MM_API + a.image : a.image) : 'https://via.placeholder.com/180?text=Mini+Market',
+                stock: hasStock(a.stock) ? Number(a.stock) : null,
+                soldout: !!a.soldout || (hasStock(a.stock) && Number(a.stock) <= 0)
+            });
+        });
         applyProductFilters();
     } catch (e) {
         console.warn('overrides unavailable', e);
@@ -938,6 +981,11 @@ async function submitOrderToApi() {
             })
         });
         const result = await res.json();
+        if (result.ok && result.id) {
+            try {
+                localStorage.setItem('mm_last_order', JSON.stringify({ id: result.id, phone: collectedData.mobile }));
+            } catch (e) { /* ignore */ }
+        }
         return !!result.ok;
     } catch (err) {
         console.error('Order API error:', err);
@@ -979,6 +1027,7 @@ async function sendFinalOrder() {
 
     if (success) {
         appendAIMessage(t('success_msg'), 'bot');
+        appendTrackLink();
         btn.classList.add('hidden');
         launchConfetti();
     } else {

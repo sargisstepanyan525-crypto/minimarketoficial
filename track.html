@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MINI MARKET | შეკვეთის სტატუსი</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<style>
+:root{--bg:#0b1224;--card:#121c36;--line:#24335c;--txt:#eaf1ff;--mut:#8ea0c8;--neon:#22d3ee;--ok:#34d399;--bad:#f87171}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Noto Sans Georgian",Segoe UI,Roboto,sans-serif;min-height:100vh;display:flex;justify-content:center;padding:16px}
+.wrap{width:100%;max-width:460px}
+.top{display:flex;align-items:center;gap:12px;margin:8px 0 18px}
+.top img{width:48px;height:48px;border-radius:50%}
+.top b{font-size:20px;letter-spacing:.3px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+h1{font-size:18px;margin:0 0 14px}
+label{display:block;color:var(--mut);font-size:13px;margin:12px 0 6px}
+input{width:100%;padding:13px;border-radius:10px;border:1px solid var(--line);background:#0b1224;color:var(--txt);font-size:16px}
+button{width:100%;margin-top:16px;padding:14px;border:0;border-radius:12px;background:var(--neon);color:#052029;font-weight:700;font-size:16px}
+.steps{list-style:none;margin:6px 0 0;padding:0}
+.steps li{display:flex;gap:12px;align-items:flex-start;padding:10px 0;color:var(--mut);position:relative}
+.steps li .dot{flex:0 0 26px;height:26px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:13px}
+.steps li.done{color:var(--txt)}
+.steps li.done .dot{background:var(--ok);border-color:var(--ok);color:#052029}
+.steps li.cur .dot{border-color:var(--neon);box-shadow:0 0 12px rgba(34,211,238,.6)}
+.steps li.cur{color:var(--txt);font-weight:700}
+.bad{color:var(--bad);font-weight:700}
+.meta{color:var(--mut);font-size:13px;margin-top:12px}
+.err{color:var(--bad);margin-top:12px;font-size:14px;min-height:18px}
+a{color:var(--neon)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><img src="logo.png" alt="Mini Market"><b>MINI MARKET</b></div>
+  <div class="card" id="form">
+    <h1 id="t_title"></h1>
+    <label id="t_num"></label><input id="oid" inputmode="numeric" autocomplete="off">
+    <label id="t_phone"></label><input id="phone" inputmode="tel" autocomplete="tel" placeholder="5XX XXX XXX">
+    <button id="go"></button>
+    <div class="err" id="err"></div>
+  </div>
+  <div class="card" id="res" style="display:none">
+    <h1 id="rtitle"></h1>
+    <ul class="steps" id="steps"></ul>
+    <div class="meta" id="meta"></div>
+    <div class="meta"><a href="index.html" id="back"></a></div>
+  </div>
+</div>
+<script>
+const API = "https://sgmarket-api.duckdns.org";
+const L = {
+  ka: {title:"შეკვეთის სტატუსი", num:"შეკვეთის ნომერი", phone:"ტელეფონი", go:"შემოწმება", err:"შეკვეთა ვერ მოიძებნა. შეამოწმეთ ნომერი და ტელეფონი.", net:"კავშირი ვერ დამყარდა. სცადეთ მოგვიანებით.",
+    s:["მიღებულია","გზაშია","მიტანილია"], cancel:"შეკვეთა გაუქმებულია", order:"შეკვეთა", sum:"ჯამი", back:"← მაღაზიაში დაბრუნება", wait:"ველოდებით დადასტურებას"},
+  ru: {title:"Статус заказа", num:"Номер заказа", phone:"Телефон", go:"Проверить", err:"Заказ не найден. Проверьте номер и телефон.", net:"Нет связи. Попробуйте позже.",
+    s:["Принят","В пути","Доставлен"], cancel:"Заказ отменён", order:"Заказ", sum:"Итого", back:"← Вернуться в магазин", wait:"Ждём подтверждения"},
+  en: {title:"Order status", num:"Order number", phone:"Phone", go:"Check", err:"Order not found. Check the number and phone.", net:"No connection. Try again later.",
+    s:["Accepted","On the way","Delivered"], cancel:"Order cancelled", order:"Order", sum:"Total", back:"← Back to the shop", wait:"Waiting for confirmation"},
+  hy: {title:"Պատվերի կարգավիճակ", num:"Պատվերի համար", phone:"Հեռախոս", go:"Ստուգել", err:"Պատվերը չի գտնվել։", net:"Կապ չկա։",
+    s:["Ընդունված է","Ճանապարհին է","Առաքված է"], cancel:"Պատվերը չեղարկված է", order:"Պատվեր", sum:"Ընդամենը", back:"← Վերադառնալ", wait:"Սպասում ենք հաստատման"},
+  tr: {title:"Sipariş durumu", num:"Sipariş numarası", phone:"Telefon", go:"Kontrol et", err:"Sipariş bulunamadı.", net:"Bağlantı yok.",
+    s:["Alındı","Yolda","Teslim edildi"], cancel:"Sipariş iptal edildi", order:"Sipariş", sum:"Toplam", back:"← Mağazaya dön", wait:"Onay bekleniyor"},
+  zh: {title:"订单状态", num:"订单号", phone:"电话", go:"查询", err:"未找到订单。", net:"网络错误。",
+    s:["已接单","配送中","已送达"], cancel:"订单已取消", order:"订单", sum:"合计", back:"← 返回商店", wait:"等待确认"}
+};
+let lang = 'ka';
+try { lang = localStorage.getItem('mm_lang') || 'ka'; } catch (e) {}
+const T = L[lang] || L.ka;
+document.documentElement.lang = lang;
+const $ = id => document.getElementById(id);
+$('t_title').textContent = T.title; $('t_num').textContent = T.num; $('t_phone').textContent = T.phone;
+$('go').textContent = T.go; $('rtitle').textContent = T.title; $('back').textContent = T.back;
+document.title = 'MINI MARKET | ' + T.title;
+
+let timer = null;
+function render(d) {
+  $('form').style.display = 'none'; $('res').style.display = 'block';
+  const st = d.status;
+  const idx = {new:-1, accepted:0, onway:1, done:2}[st];
+  const ul = $('steps'); ul.innerHTML = '';
+  if (st === 'cancel') {
+    const li = document.createElement('li'); li.className = 'bad'; li.textContent = '❌ ' + T.cancel; ul.appendChild(li);
+  } else {
+    T.s.forEach((name, i) => {
+      const li = document.createElement('li');
+      li.className = i < idx ? 'done' : (i === idx ? 'done cur' : '');
+      li.innerHTML = '<span class="dot">' + (i <= idx ? '✓' : '') + '</span><span></span>';
+      li.lastChild.textContent = name;
+      ul.appendChild(li);
+    });
+    if (idx === -1) { const w = document.createElement('li'); w.textContent = '⏳ ' + T.wait; ul.insertBefore(w, ul.firstChild); }
+  }
+  $('meta').textContent = T.order + ' №' + d.id + ' · ' + T.sum + ': ' + Number(d.total).toFixed(2) + ' ₾';
+}
+async function check(id, phone, quiet) {
+  try {
+    const r = await fetch(API + '/api/track?id=' + encodeURIComponent(id) + '&phone=' + encodeURIComponent(phone));
+    if (r.status === 404) { if (!quiet) $('err').textContent = T.err; return; }
+    if (!r.ok) throw new Error('http');
+    render(await r.json());
+    clearInterval(timer); timer = setInterval(() => check(id, phone, true), 15000);
+  } catch (e) { if (!quiet) $('err').textContent = T.net; }
+}
+$('go').onclick = () => { $('err').textContent = ''; const id = $('oid').value.trim(), ph = $('phone').value.trim(); if (id && ph) check(id, ph, false); };
+(function init() {
+  const q = new URLSearchParams(location.search);
+  let id = q.get('id'), ph = q.get('phone');
+  if (!id || !ph) { try { const l = JSON.parse(localStorage.getItem('mm_last_order') || 'null'); if (l) { id = l.id; ph = l.phone; } } catch (e) {} }
+  if (id) $('oid').value = id; if (ph) $('phone').value = ph;
+  if (id && ph) check(id, ph, false);
+})();
+</script>
+</body>
+</html>
