@@ -12,6 +12,13 @@ let deliveryCost = 3.00;
 // Web3Forms delivers this order straight to the shop's inbox in the background.
 const WEB3FORMS_ACCESS_KEY = "5c6ec571-bc5b-4d67-b235-26c5655fb970";
 
+// Адрес сервера магазина (заказы в Telegram, панель цен и наличия).
+// Пока пусто - сайт работает как раньше (заказы только на почту через Web3Forms).
+// Когда сервер готов, впишите сюда адрес, например: "https://mm-api.duckdns.org"
+const MM_API = "";
+// true = заказ дополнительно дублируется на почту (запасной канал)
+const MM_EMAIL_BACKUP = true;
+
 // Delivery price within the city (edit this number to match your real cost, 3-5 GEL range).
 const CITY_DELIVERY_PRICE = 4;
 
@@ -168,6 +175,7 @@ document.addEventListener("DOMContentLoaded", () => {
         .then(data => {
             allProducts = data;
             renderProducts(allProducts);
+            loadOverrides();
         })
         .catch(err => {
             console.error("Error loading products:", err);
@@ -316,7 +324,8 @@ function renderProducts(products) {
 
     products.forEach((item, i) => {
         const card = document.createElement('div');
-        card.className = 'product-card';
+        card.className = 'product-card' + (item.soldout ? ' sold-out' : '');
+        if (item.soldout) card.style.opacity = '0.55';
         const safeName = item.name.replace(/'/g, "\\'");
         const displayName = getProductDisplayName(item.name);
         const originBadge = getOriginBadgeHtml(item.name);
@@ -337,8 +346,8 @@ function renderProducts(products) {
             </div>
             <div class="product-footer">
                 <div class="product-price">${Number(item.price).toFixed(2)} ₾</div>
-                <button type="button" class="add-to-cart-btn" onclick="addToCartWithQty(this, ${i}, '${safeName}', ${item.price})">
-                    <i class="fa-solid fa-cart-plus"></i> ${t('add_to_cart_btn')}
+                <button type="button" class="add-to-cart-btn"${item.soldout ? ' disabled' : ''} onclick="addToCartWithQty(this, ${i}, '${safeName}', ${item.price})">
+                    ${item.soldout ? soldOutLabel() : `<i class="fa-solid fa-cart-plus"></i> ${t('add_to_cart_btn')}`}
                 </button>
             </div>
         `;
@@ -859,6 +868,84 @@ ${itemsText}
 // Sends the finished order to the shop's inbox in the background via Web3Forms.
 // The customer never sees where it goes — they only see the confirmation message below.
 async function submitOrderToEmail(message) {
+    if (MM_API) {
+        const apiOk = await submitOrderToApi();
+        if (apiOk && !MM_EMAIL_BACKUP) return true;
+        const mailOk = await submitOrderToEmailOnly(message);
+        return apiOk || mailOk;
+    }
+    return submitOrderToEmailOnly(message);
+}
+
+// ---- Сервер магазина: цены/наличие и приём заказов ----
+function soldOutLabel() {
+    const m = { ka: 'ამოიწურა', en: 'Sold out', ru: 'Нет в наличии', hy: 'Սպառվել է', tr: 'Tükendi', zh: '已售罄' };
+    return m[currentLang] || m.en;
+}
+
+// Подтягивает с сервера изменённые цены, скрытые товары и товары "нет в наличии".
+// Если сервер недоступен - сайт просто работает с products.json.
+async function loadOverrides() {
+    if (!MM_API) return;
+    try {
+        const ctl = new AbortController();
+        const timer = setTimeout(() => ctl.abort(), 4000);
+        const res = await fetch(MM_API + '/api/overrides', { signal: ctl.signal });
+        clearTimeout(timer);
+        const ov = (await res.json()).items || {};
+        allProducts = allProducts
+            .filter(p => !(ov[p.name] && ov[p.name].hidden))
+            .map(p => {
+                const o = ov[p.name];
+                if (!o) return p;
+                return Object.assign({}, p, {
+                    price: (o.price !== null && o.price !== undefined) ? Number(o.price) : p.price,
+                    soldout: !!o.soldout
+                });
+            });
+        applyProductFilters();
+    } catch (e) {
+        console.warn('overrides unavailable', e);
+    }
+}
+
+async function submitOrderToApi() {
+    try {
+        const subtotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+        const delivery = subtotal >= 250 ? 0 : deliveryCost;
+        const village = collectedData.zoneChoice === 'village';
+        const extra = [
+            collectedData.floorCode && ('სართული/კოდი: ' + collectedData.floorCode),
+            'ვარგისიანობა: ' + collectedData.freshnessReq,
+            'პური: ' + collectedData.breadType,
+            'ალერგიები: ' + collectedData.allergyNotes,
+            'ჩანაცვლება: ' + collectedData.replacementPolicy,
+            'დრო: ' + collectedData.deliveryTime,
+            'გადახდა: ' + collectedData.paymentMethod,
+            'ხურდა: ' + collectedData.changeRequirement
+        ].filter(Boolean).join('\n');
+        const res = await fetch(MM_API + '/api/order', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                name: collectedData.fullName,
+                phone: collectedData.mobile,
+                zone: village ? ('სოფელი/თემი: ' + collectedData.village) : 'ქალაქი',
+                address: village ? collectedData.village : collectedData.cityAddress,
+                items: cart.map(i => ({ name: i.name, qty: i.qty, price: i.price })),
+                delivery: delivery,
+                extra: extra
+            })
+        });
+        const result = await res.json();
+        return !!result.ok;
+    } catch (err) {
+        console.error('Order API error:', err);
+        return false;
+    }
+}
+
+async function submitOrderToEmailOnly(message) {
     try {
         const response = await fetch("https://api.web3forms.com/submit", {
             method: "POST",
