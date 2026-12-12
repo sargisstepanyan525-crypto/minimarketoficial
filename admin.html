@@ -33,8 +33,13 @@ label.t{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--mut)}
 <button onclick="login()" style="width:100%">Войти</button><p id="err" class="warn"></p></div></div>
 <div id="app" style="display:none">
 <header><h1>MINI MARKET</h1><button class="g" onclick="load()">Обновить</button><button class="g" onclick="logout()">Выйти</button></header>
-<div class="wrap"><div class="tabs"><button id="t1" class="on" onclick="tab(1)">Заказы</button><button id="t2" onclick="tab(2)">Товары</button><button id="t3" onclick="tab(3)">Клиенты</button></div>
+<div class="wrap"><div class="tabs"><button id="t1" class="on" onclick="tab(1)">Заказы</button><button id="t2" onclick="tab(2)">Товары</button><button id="t3" onclick="tab(3)">Клиенты</button><button id="t4" onclick="tab(4)">⭐ Очки</button></div>
 <div id="orders"></div>
+<div id="loy" style="display:none"><div class="card"><b>⭐ Очки клиентов</b><p class="mut" id="lrule" style="margin:4px 0 8px"></p>
+<input id="lph" type="tel" inputmode="tel" placeholder="Номер клиента (5XX XXX XXX)"><div style="height:8px"></div>
+<input id="lam" type="number" step="0.01" inputmode="decimal" placeholder="Сумма покупки в магазине, ₾ (очки начислятся сами)"><div style="height:8px"></div>
+<div class="row"><button onclick="lAdd()" style="flex:1">➕ Начислить очки</button><button class="g" onclick="lRed()" style="flex:1" id="lred">🎁 Списать награду</button></div><p id="lmsg" class="warn"></p></div>
+<div id="llist"></div></div>
 <div id="subs" style="display:none"><div id="sinfo"></div>
 <div class="card"><b>📣 Рассылка подписчикам</b><p class="mut" style="margin:4px 0 8px">Напишите текст (или нажмите «Текст из акций»), затем у нужного клиента нажмите зелёную кнопку WhatsApp — откроется чат с готовым сообщением, останется нажать «Отправить».</p>
 <textarea id="bt" rows="5" maxlength="900" placeholder="Текст сообщения (например: Завтра скидка 20% на молочку!)"></textarea>
@@ -64,8 +69,8 @@ function login(){fetch('/api/admin/login',{method:'POST',headers:{'Content-Type'
  if(j.token){T=j.token;localStorage.setItem('mm_admin',T);start()}else document.getElementById('err').textContent=j.error=='too many'?'Слишком много попыток, подождите':'Неверный пароль'})}
 function logout(){T='';localStorage.removeItem('mm_admin');clearInterval(timer);document.getElementById('app').style.display='none';document.getElementById('login').style.display='block'}
 function start(){document.getElementById('login').style.display='none';document.getElementById('app').style.display='block';load();clearInterval(timer);timer=setInterval(function(){if(document.getElementById('prods').style.display=='none')loadO()},20000)}
-function tab(n){document.getElementById('orders').style.display=n==1?'block':'none';document.getElementById('prods').style.display=n==2?'block':'none';document.getElementById('subs').style.display=n==3?'block':'none';
- document.getElementById('t1').className=n==1?'on':'';document.getElementById('t2').className=n==2?'on':'';document.getElementById('t3').className=n==3?'on':'';if(n==3)loadS()}
+function tab(n){document.getElementById('orders').style.display=n==1?'block':'none';document.getElementById('prods').style.display=n==2?'block':'none';document.getElementById('subs').style.display=n==3?'block':'none';document.getElementById('loy').style.display=n==4?'block':'none';document.getElementById('t4').className=n==4?'on':'';
+ document.getElementById('t1').className=n==1?'on':'';document.getElementById('t2').className=n==2?'on':'';document.getElementById('t3').className=n==3?'on':'';if(n==3)loadS();if(n==4)loadL()}
 function loadS(){api('/api/admin/subscribers').then(function(j){WCH=j.wa_channel||'';WL=j.list.filter(function(x){return x.active});WI=0;var wb=document.getElementById('wnext');if(wb)wb.textContent='💬 Всем в WhatsApp — по очереди (0/'+WL.length+')';var h='<div class="card"><b>Подписчиков: '+j.total+'</b> · в Telegram подключено: <b>'+j.connected+'</b></div>';
  j.list.forEach(function(x){if(!x.active)return;h+='<div class="card"><div class="row"><div><a style="color:var(--ac)" href="tel:+995'+esc(x.phone)+'">+995'+esc(x.phone)+'</a> '+esc(x.name)+'<div class="mut">'+new Date(x.created*1000).toLocaleDateString('ru-RU')+'</div></div><span class="sp"></span>'
   +(x.connected?'<span class="bd g">TG ✓</span>':'')+'<button style="background:#25d366;color:#04210f" onclick="waS(\''+esc(x.phone)+'\')">WhatsApp</button><button class="b" onclick="delS(\''+esc(x.phone)+'\')">✕</button></div></div>'});
@@ -85,6 +90,14 @@ function saleText(){var l=PR.filter(function(p){return p.sale});if(!l.length){al
 function bc(prev){var m=document.getElementById('bmsg');m.textContent='';var t=document.getElementById('bt').value;
  if(!prev&&!confirm('Отправить это сообщение всем подписчикам в Telegram?'))return;
  api('/api/admin/broadcast',{text:t,preview:prev}).then(function(j){m.style.color=j.ok?'var(--ok)':'';m.textContent=j.ok?(prev?'Проба отправлена вам в Telegram':'Отправляется: '+j.queued+' чел.'):(j.error||'Ошибка');if(j.ok&&!prev)document.getElementById('bt').value='';setTimeout(loadS,3000)})}
+var LR=null;
+function loadL(){api('/api/admin/loyalty').then(function(j){LR=j;document.getElementById('lrule').textContent='Каждые '+j.per+' ₾ покупки = 1 очко. '+j.reward_points+' очков = скидка '+j.reward_value+' ₾. Очки по заказам с сайта начисляются, когда вы ставите «Выдан».';
+ document.getElementById('lred').textContent='🎁 Списать награду (−'+j.reward_points+')';
+ var h='';j.list.forEach(function(x){h+='<div class="card"><div class="row"><div><a style="color:var(--ac)" href="tel:+995'+esc(x.phone)+'">+995'+esc(x.phone)+'</a><div class="mut">визитов: '+x.visits+' · покупок на '+x.spent.toFixed(0)+' ₾</div></div><span class="sp"></span><b style="font-size:20px">'+x.points+' ⭐</b>'+(x.points>=j.reward_points?'<span class="bd g">награда</span>':'')+'<button class="g" onclick="document.getElementById(\'lph\').value=\''+esc(x.phone)+'\'">выбрать</button></div></div>'});
+ document.getElementById('llist').innerHTML=h||'<p class="mut">Пока никого нет. Очки появятся после первого заказа со статусом «Выдан».</p>'})}
+function lDo(path,body){var m=document.getElementById('lmsg');m.textContent='';api(path,body).then(function(j){m.style.color=j.ok?'var(--ok)':'';m.textContent=j.ok?(j.value?'Списано. Дайте скидку '+j.value+' ₾. Осталось очков: '+j.points:'Начислено '+j.added+'. Теперь очков: '+j.points):(j.error||'Ошибка');if(j.ok){document.getElementById('lam').value='';loadL()}})}
+function lAdd(){lDo('/api/admin/loyalty/add',{phone:document.getElementById('lph').value,amount:document.getElementById('lam').value})}
+function lRed(){if(confirm('Списать награду у +995'+document.getElementById('lph').value+'?'))lDo('/api/admin/loyalty/redeem',{phone:document.getElementById('lph').value})}
 function delS(ph){if(confirm('Удалить подписчика +995'+ph+'?'))api('/api/admin/subscriber/delete',{phone:ph}).then(loadS)}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function loadO(){return api('/api/admin/orders').then(function(j){OR=j.orders;ST=j.statuses;drawO()})}

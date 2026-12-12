@@ -44,6 +44,9 @@ WA_AUTO = ENV.get("WA_AUTO", "1") != "0"
 DB_PATH = os.path.join(BASE, "data.db")
 PICKUP_ONLY = ENV.get("PICKUP_ONLY", "1") != "0"
 WA_CHANNEL = ENV.get("WA_CHANNEL", "").strip()
+LOY_PER = float(ENV.get("LOY_PER", "10"))            # сколько ₾ покупки = 1 очко (100 ₾ = 10 очков)
+REWARD_POINTS = int(ENV.get("REWARD_POINTS", "50"))  # сколько очков нужно для награды
+REWARD_VALUE = float(ENV.get("REWARD_VALUE", "5"))   # скидка в ₾ за REWARD_POINTS очков
 AUTO_HOURS = [int(x) for x in re.findall(r"\d+", ENV.get("AUTO_HOURS", "9,13,18")) if int(x) < 24]
 if PICKUP_ONLY:
     STATUSES = {"new": "🆕 Новый", "accepted": "✅ Принят", "onway": "🛍 Готов к выдаче", "done": "✔️ Выдан", "cancel": "❌ Отменён"}
@@ -56,6 +59,14 @@ db.execute("""CREATE TABLE IF NOT EXISTS orders(
   id INTEGER PRIMARY KEY AUTOINCREMENT, created INTEGER, name TEXT, phone TEXT, zone TEXT, address TEXT,
   items TEXT, subtotal REAL, delivery REAL, total REAL, extra TEXT, status TEXT DEFAULT 'new',
   tg_message INTEGER, flags TEXT DEFAULT '')""")
+db.execute("""CREATE TABLE IF NOT EXISTS loyalty(
+  phone TEXT PRIMARY KEY, points INTEGER DEFAULT 0, visits INTEGER DEFAULT 0, spent REAL DEFAULT 0, updated INTEGER)""")
+db.execute("""CREATE TABLE IF NOT EXISTS loyalty_log(
+  id INTEGER PRIMARY KEY AUTOINCREMENT, phone TEXT, delta INTEGER, note TEXT, created INTEGER)""")
+try:
+    db.execute("ALTER TABLE orders ADD COLUMN loy INTEGER DEFAULT 0")
+except sqlite3.OperationalError:
+    pass
 db.execute("CREATE TABLE IF NOT EXISTS overrides(name TEXT PRIMARY KEY, price REAL, hidden INTEGER DEFAULT 0, soldout INTEGER DEFAULT 0)")
 try:
     db.execute("ALTER TABLE overrides ADD COLUMN stock INTEGER")
@@ -358,6 +369,14 @@ def push_order(oid):
         q("UPDATE orders SET tg_message=? WHERE id=?", (res["result"]["message_id"], oid), commit=True)
 
 
+def add_points(phone, pts, note, spent=0.0, visit=0):
+    now = int(time.time())
+    q("INSERT INTO loyalty(phone,points,visits,spent,updated) VALUES(?,?,?,?,?) ON CONFLICT(phone) DO UPDATE SET "
+      "points=points+excluded.points, visits=visits+excluded.visits, spent=spent+excluded.spent, updated=excluded.updated",
+      (phone, pts, visit, spent, now), commit=True)
+    q("INSERT INTO loyalty_log(phone,delta,note,created) VALUES(?,?,?,?)", (phone, pts, note[:100], now), commit=True)
+
+
 def set_status(oid, status, edit=True):
     if status not in STATUSES:
         return False
@@ -373,6 +392,12 @@ def set_status(oid, status, edit=True):
         except Exception as e:
             print("stock adjust:", e)
     o = q("SELECT * FROM orders WHERE id=?", (oid,), one=True)
+    if o and status == "done" and not o.get("loy"):
+        try:
+            q("UPDATE orders SET loy=1 WHERE id=?", (oid,), commit=True)
+            add_points(o["phone"], int((o["subtotal"] or 0) // LOY_PER), "заказ №%d" % oid, o["subtotal"] or 0, 1)
+        except Exception as e:
+            print("loyalty:", e, flush=True)
     if o and edit and o["tg_message"]:
         tg("editMessageText", {"chat_id": TG_CHAT, "message_id": o["tg_message"], "text": order_text(o),
                                "parse_mode": "HTML", "reply_markup": keyboard(oid)})
@@ -768,6 +793,11 @@ class H(BaseHTTPRequestHandler):
                 return self.send(401, {"error": "auth"})
             return self.send(200, {"ready": wa_ready(), "auto": WA_AUTO, "times": WA_TIMES, "digest": sales_digest(),
                                    "subs": q("SELECT COUNT(*) AS n FROM subscribers WHERE active=1", one=True)["n"]})
+        if p == "/api/admin/loyalty":
+            if not self.admin():
+                return self.send(401, {"error": "auth"})
+            rows = q("SELECT phone,points,visits,spent,updated FROM loyalty ORDER BY points DESC LIMIT 200")
+            return self.send(200, {"list": rows, "per": LOY_PER, "reward_points": REWARD_POINTS, "reward_value": REWARD_VALUE})
         if p == "/api/admin/subscribers":
             if not self.admin():
                 return self.send(401, {"error": "auth"})
@@ -825,6 +855,43 @@ class H(BaseHTTPRequestHandler):
                 tg("sendMessage", {"chat_id": TG_CHAT, "text": "📉 Заканчивается:\n" + "\n".join(
                     "• %s — осталось %d" % (n, c) for n, c in low)})
             return self.send(200, {"ok": True, "id": oid})
+        if p == "/api/loyalty":
+            if limited(ip, "loy", 10, 600):
+                return self.send(429, {"ok": False, "error": "many"})
+            phone = norm_phone(d.get("phone"))
+            if not phone:
+                return self.send(400, {"ok": False, "error": "phone"})
+            r = q("SELECT points,visits FROM loyalty WHERE phone=?", (phone,), one=True) or {"points": 0, "visits": 0}
+            return self.send(200, {"ok": True, "points": r["points"], "visits": r["visits"], "per": LOY_PER,
+                                   "reward_points": REWARD_POINTS, "reward_value": REWARD_VALUE})
+        if p == "/api/admin/loyalty/add":
+            if not self.admin():
+                return self.send(401, {"error": "auth"})
+            phone = norm_phone(d.get("phone"))
+            if not phone:
+                return self.send(400, {"error": "Неверный номер (9 цифр, начинается с 5)"})
+            try:
+                amount = float(d.get("amount") or 0)
+                pts = int(d.get("points") or 0)
+            except (TypeError, ValueError):
+                return self.send(400, {"error": "Неверное число"})
+            if amount > 0:
+                pts = int(amount // LOY_PER)
+            if pts == 0 or abs(pts) > 5000:
+                return self.send(400, {"error": "Введите сумму покупки (₾) или очки"})
+            add_points(phone, pts, clean(d.get("note"), 60) or ("покупка в магазине %.2f ₾" % amount if amount > 0 else "вручную"),
+                       amount if amount > 0 else 0, 1 if amount > 0 else 0)
+            r = q("SELECT points FROM loyalty WHERE phone=?", (phone,), one=True)
+            return self.send(200, {"ok": True, "added": pts, "points": r["points"]})
+        if p == "/api/admin/loyalty/redeem":
+            if not self.admin():
+                return self.send(401, {"error": "auth"})
+            phone = norm_phone(d.get("phone"))
+            r = q("SELECT points FROM loyalty WHERE phone=?", (phone,), one=True) if phone else None
+            if not r or r["points"] < REWARD_POINTS:
+                return self.send(400, {"error": "Недостаточно очков (нужно %d)" % REWARD_POINTS})
+            add_points(phone, -REWARD_POINTS, "награда: скидка %.2f ₾" % REWARD_VALUE)
+            return self.send(200, {"ok": True, "value": REWARD_VALUE, "points": r["points"] - REWARD_POINTS})
         if p == "/api/subscribe":
             if limited(ip, "sub", 6, 600):
                 return self.send(429, {"ok": False, "error": "many"})

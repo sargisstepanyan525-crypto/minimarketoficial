@@ -86,6 +86,53 @@
         cl.style.cssText = 'width:100%;padding:10px;border:0;border-radius:12px;background:#1f2c52;color:#eef3ff;margin-top:12px'; box.appendChild(cl);
         document.body.appendChild(overlay);
     }
+    var LT = {
+        ka: ['ქულები','თქვენი ქულები','შეიყვანეთ ნომერი და ნახეთ ქულები','ნახვა','ქულა','ვიზიტი','ყოველ %s ₾ შენაძენზე — 1 ქულა. %s ქულა = %s ₾ ფასდაკლება მაღაზიაში.','ჯერ არ გაქვთ ქულები'],
+        ru: ['Мои очки','Ваши очки','Введите номер и узнайте свои очки','Показать','очков','визитов','За каждые %s ₾ покупок — 1 очко. %s очков = скидка %s ₾ в магазине.','Очков пока нет'],
+        en: ['My points','Your points','Enter your number to see your points','Show','points','visits','Every %s ₾ spent = 1 point. %s points = %s ₾ discount in store.','No points yet'],
+        hy: ['Իմ միավորները','Ձեր միավորները','Մուտքագրեք համարը՝ տեսնելու միավորները','Ցույց տալ','միավոր','այց','Յուրաքանչյուր %s ₾ գնման համար՝ 1 միավոր։ %s միավոր = %s ₾ զեղչ խանութում։','Դեռ միավոր չկա'],
+        tr: ['Puanlarım','Puanlarınız','Puanlarınızı görmek için numaranızı girin','Göster','puan','ziyaret','Her %s ₾ alışverişe 1 puan. %s puan = mağazada %s ₾ indirim.','Henüz puan yok'],
+        zh: ['我的积分','您的积分','输入手机号查看积分','查看','积分','次到店','每消费 %s ₾ 得 1 分。%s 分 = 到店减 %s ₾。','暂无积分']
+    };
+    function LL() { var l = (typeof currentLang !== 'undefined' && currentLang) || 'ka'; return LT[l] || LT.en; }
+    function openLoy() {
+        close();
+        var t = L(), x = LL(), api = (typeof MM_API !== 'undefined' && MM_API) || '';
+        overlay = document.createElement('div');
+        overlay.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:14px';
+        var box = document.createElement('div');
+        box.style.cssText = 'background:#141d36;color:#eef3ff;border-radius:16px;padding:18px;max-width:380px;width:100%;max-height:92vh;overflow:auto;font-family:inherit';
+        overlay.appendChild(box);
+        overlay.addEventListener('click', function (e) { if (e.target === overlay) close(); });
+        var h = document.createElement('div'); h.textContent = '⭐ ' + x[1]; h.style.cssText = 'font-weight:800;font-size:18px'; box.appendChild(h);
+        var p = document.createElement('div'); p.textContent = x[2]; p.style.cssText = 'color:#93a3c7;font-size:14px;margin-top:6px'; box.appendChild(p);
+        var ph = field(document.createElement('input')); ph.placeholder = t.phone; ph.type = 'tel'; ph.inputMode = 'tel'; box.appendChild(ph);
+        try { var lo = JSON.parse(localStorage.getItem('mm_last_order') || 'null'); if (lo && lo.phone) ph.value = lo.phone; } catch (e) { }
+        var out = document.createElement('div'); out.style.cssText = 'margin-top:12px;font-size:15px'; box.appendChild(out);
+        var go = document.createElement('button'); go.type = 'button'; go.textContent = x[3];
+        go.style.cssText = 'width:100%;padding:12px;border:0;border-radius:12px;background:#fbbf24;color:#231a00;font-weight:800;font-size:16px;margin-top:10px'; box.appendChild(go);
+        var cl = document.createElement('button'); cl.type = 'button'; cl.textContent = t.close; cl.onclick = close;
+        cl.style.cssText = 'width:100%;padding:10px;border:0;border-radius:12px;background:#1f2c52;color:#eef3ff;margin-top:8px'; box.appendChild(cl);
+        document.body.appendChild(overlay);
+        go.onclick = function () {
+            var d = ph.value.replace(/\D/g, ''); if (d.indexOf('995') === 0 && d.length === 12) d = d.slice(3);
+            if (!/^5\d{8}$/.test(d)) { out.textContent = t.bad; return; }
+            go.disabled = true;
+            fetch(api + '/api/loyalty', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: d }) })
+                .then(function (r) { return r.json(); })
+                .then(function (j) {
+                    go.disabled = false;
+                    if (!j.ok) { out.textContent = t.fail; return; }
+                    var rule = x[6].replace('%s', j.per).replace('%s', j.reward_points).replace('%s', j.reward_value);
+                    out.innerHTML = '';
+                    var big = document.createElement('div'); big.style.cssText = 'font-size:34px;font-weight:800;color:#fbbf24';
+                    big.textContent = j.points ? ('⭐ ' + j.points + ' ' + x[4]) : x[7]; out.appendChild(big);
+                    var vs = document.createElement('div'); vs.style.cssText = 'color:#93a3c7;font-size:14px'; vs.textContent = j.visits + ' ' + x[5]; out.appendChild(vs);
+                    var ru = document.createElement('div'); ru.style.cssText = 'color:#93a3c7;font-size:13px;margin-top:8px'; ru.textContent = rule; out.appendChild(ru);
+                })
+                .catch(function () { go.disabled = false; out.textContent = t.fail; });
+        };
+    }
     window.mmOpenSubscribe = open;
     function addLink() {
         var hp = document.querySelector('.header-phones'); if (!hp || document.getElementById('sub-link')) return;
@@ -96,9 +143,13 @@
         var d2 = document.createElement('span'); d2.className = 'phone-divider'; d2.textContent = '|';
         var a2 = document.createElement('a'); a2.id = 'bank-link'; a2.href = '#'; a2.className = 'phone-link version-switch';
         a2.onclick = function (e) { e.preventDefault(); openBank(); };
-        hp.appendChild(d2); hp.appendChild(a2); refresh();
+        hp.appendChild(d2); hp.appendChild(a2);
+        var d3 = document.createElement('span'); d3.className = 'phone-divider'; d3.textContent = '|';
+        var a3 = document.createElement('a'); a3.id = 'loy-link'; a3.href = '#'; a3.className = 'phone-link version-switch';
+        a3.onclick = function (e) { e.preventDefault(); openLoy(); };
+        hp.appendChild(d3); hp.appendChild(a3); refresh();
     }
-    function refresh() { var a = document.getElementById('sub-link'); if (a) a.textContent = '🔔 ' + L().btn; var b = document.getElementById('bank-link'); if (b) b.textContent = '💳 ' + L().bank; }
+    function refresh() { var a = document.getElementById('sub-link'); if (a) a.textContent = '🔔 ' + L().btn; var b = document.getElementById('bank-link'); if (b) b.textContent = '💳 ' + L().bank; var c = document.getElementById('loy-link'); if (c) c.textContent = '⭐ ' + LL()[0]; }
     document.addEventListener('DOMContentLoaded', addLink);
     if (document.readyState !== 'loading') addLink();
     setInterval(refresh, 1500);
