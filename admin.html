@@ -39,7 +39,10 @@ label.t{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--mut)}
 <div class="card"><b>📣 Рассылка подписчикам</b><p class="mut" style="margin:4px 0 8px">Напишите текст (или нажмите «Текст из акций»), затем у нужного клиента нажмите зелёную кнопку WhatsApp — откроется чат с готовым сообщением, останется нажать «Отправить».</p>
 <textarea id="bt" rows="5" maxlength="900" placeholder="Текст сообщения (например: Завтра скидка 20% на молочку!)"></textarea>
 <div class="row" style="margin-top:8px"><button class="g" style="width:100%" onclick="saleText()">🔥 Текст из текущих акций</button></div>
+<div class="row" style="margin-top:8px"><button style="background:#25d366;color:#04210f;width:100%" onclick="waChan()">💬 В WhatsApp-канал (копирует текст)</button></div>
+<div class="row" style="margin-top:8px"><button style="background:#25d366;color:#04210f;width:100%" id="wnext" onclick="waNext()">💬 Всем в WhatsApp — по очереди</button></div>
 <div class="row" style="margin-top:8px"><button class="g" onclick="bc(true)">Проба мне (Telegram)</button><span class="sp"></span><button style="background:#229ED9;color:#fff" onclick="bc(false)">✈️ Всем в Telegram</button></div>
+<p class="mut" style="margin:6px 0 0">WhatsApp: «в канал» — текст скопируется, откроется канал, вставьте и отправьте (получат все подписчики канала). «По очереди» — каждое нажатие открывает чат со следующим клиентом, вам остаётся нажать «Отправить». WhatsApp запрещает автоматическую массовую отправку.</p>
 <p class="mut" style="margin:6px 0 0">В Telegram получат только те, кто нажал кнопку Telegram и START (так устроен Telegram). Остальным — зелёная кнопка WhatsApp в списке ниже.</p><p id="bmsg" class="warn"></p></div>
 <div id="slist"></div></div>
 <div id="prods" style="display:none">
@@ -63,10 +66,18 @@ function logout(){T='';localStorage.removeItem('mm_admin');clearInterval(timer);
 function start(){document.getElementById('login').style.display='none';document.getElementById('app').style.display='block';load();clearInterval(timer);timer=setInterval(function(){if(document.getElementById('prods').style.display=='none')loadO()},20000)}
 function tab(n){document.getElementById('orders').style.display=n==1?'block':'none';document.getElementById('prods').style.display=n==2?'block':'none';document.getElementById('subs').style.display=n==3?'block':'none';
  document.getElementById('t1').className=n==1?'on':'';document.getElementById('t2').className=n==2?'on':'';document.getElementById('t3').className=n==3?'on':'';if(n==3)loadS()}
-function loadS(){api('/api/admin/subscribers').then(function(j){var h='<div class="card"><b>Подписчиков: '+j.total+'</b> · в Telegram подключено: <b>'+j.connected+'</b></div>';
+function loadS(){api('/api/admin/subscribers').then(function(j){WCH=j.wa_channel||'';WL=j.list.filter(function(x){return x.active});WI=0;var wb=document.getElementById('wnext');if(wb)wb.textContent='💬 Всем в WhatsApp — по очереди (0/'+WL.length+')';var h='<div class="card"><b>Подписчиков: '+j.total+'</b> · в Telegram подключено: <b>'+j.connected+'</b></div>';
  j.list.forEach(function(x){if(!x.active)return;h+='<div class="card"><div class="row"><div><a style="color:var(--ac)" href="tel:+995'+esc(x.phone)+'">+995'+esc(x.phone)+'</a> '+esc(x.name)+'<div class="mut">'+new Date(x.created*1000).toLocaleDateString('ru-RU')+'</div></div><span class="sp"></span>'
   +(x.connected?'<span class="bd g">TG ✓</span>':'')+'<button style="background:#25d366;color:#04210f" onclick="waS(\''+esc(x.phone)+'\')">WhatsApp</button><button class="b" onclick="delS(\''+esc(x.phone)+'\')">✕</button></div></div>'});
  document.getElementById('slist').innerHTML=h})}
+var WCH='',WL=[],WI=0;
+function msgText(){var t=document.getElementById('bt').value.trim();if(!t){alert('Сначала напишите текст сообщения выше');return ''}return t}
+function waChan(){var t=msgText();if(!t)return;if(!WCH){alert('Ссылка на канал не задана на сервере (WA_CHANNEL)');return}
+ var done=function(){alert('Текст скопирован. Откроется канал: вставьте текст и отправьте.');window.open(WCH,'_blank')};
+ if(navigator.clipboard)navigator.clipboard.writeText(t).then(done,function(){prompt('Скопируйте текст:',t);window.open(WCH,'_blank')});else{prompt('Скопируйте текст:',t);window.open(WCH,'_blank')}}
+function waNext(){var t=msgText();if(!t)return;if(!WL.length){alert('Нет подписчиков');return}if(WI>=WL.length)WI=0;
+ var x=WL[WI++];document.getElementById('wnext').textContent='💬 Всем в WhatsApp — по очереди ('+WI+'/'+WL.length+'), далее +995'+(WL[WI]?WL[WI].phone:'—');
+ window.open('https://wa.me/995'+x.phone+'?text='+encodeURIComponent(t+'\n\n🛒 https://onlineminimarket.duckdns.org\n(გამოწერის გასაუქმებლად დაწერეთ STOP)'),'_blank')}
 function waS(ph){var t=document.getElementById('bt').value.trim();if(!t){alert('Сначала напишите текст сообщения выше');return}
  window.open('https://wa.me/995'+ph+'?text='+encodeURIComponent(t+'\n\n🛒 https://onlineminimarket.duckdns.org\n(გამოწერის გასაუქმებლად დაწერეთ STOP)'),'_blank')}
 function saleText(){var l=PR.filter(function(p){return p.sale});if(!l.length){alert('Сейчас нет товаров по акции');return}

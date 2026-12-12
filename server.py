@@ -775,7 +775,7 @@ class H(BaseHTTPRequestHandler):
             lst = [{"phone": r["phone"], "name": r["name"], "lang": r["lang"], "connected": bool(r["tg_chat"]) and bool(r["active"]),
                     "active": bool(r["active"]), "created": r["created"]} for r in rows]
             hist = q("SELECT created,kind,sent,failed,text FROM broadcasts ORDER BY id DESC LIMIT 8")
-            return self.send(200, {"total": len(lst), "connected": sum(1 for x in lst if x["connected"]), "list": lst, "history": hist})
+            return self.send(200, {"wa_channel": WA_CHANNEL, "total": len(lst), "connected": sum(1 for x in lst if x["connected"]), "list": lst, "history": hist})
         self.send(404, {"error": "not found"})
 
     def do_POST(self):
