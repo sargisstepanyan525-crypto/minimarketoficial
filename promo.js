@@ -1,12 +1,12 @@
 /* Подписка на акции и новинки: номер телефона + подтверждение в Telegram */
 (function () {
     var TX = {
-        ka: { btn: 'აქციები Telegram-ში', title: 'მიიღეთ შეტყობინებები აქციებზე', sub: 'დატოვეთ ნომერი და დააჭირეთ Telegram-ის ღილაკს — გამოგიგზავნით აქციებს და ახალ პროდუქტებს.', name: 'სახელი (არასავალდებულო)', phone: 'მობილური (5XX XXX XXX)', consent: 'ვეთანხმები აქციების და სიახლეების მიღებას. ნებისმიერ დროს შემიძლია გავაუქმო (/stop).', go: 'გამოწერა', bad: 'შეიყვანეთ სწორი ნომერი (9 ციფრი, იწყება 5-ით)', need: 'მონიშნეთ თანხმობა', fail: 'ვერ მოხერხდა, სცადეთ მოგვიანებით', done: 'თითქმის მზადაა!', done2: 'დააჭირეთ ღილაკს და Telegram-ში დააჭირეთ START — ამის შემდეგ მიიღებთ აქციებს.', open: 'გახსნა Telegram-ში', already: 'თქვენ უკვე გამოწერილი ხართ ✅', close: 'დახურვა', sale: 'აქცია' },
-        ru: { btn: 'Акции в Telegram', title: 'Уведомления об акциях', sub: 'Оставьте номер и нажмите кнопку Telegram — мы пришлём акции и новые товары.', name: 'Имя (не обязательно)', phone: 'Мобильный (5XX XXX XXX)', consent: 'Согласен получать акции и новости магазина. Можно отписаться в любой момент (/stop).', go: 'Подписаться', bad: 'Введите верный номер (9 цифр, начинается с 5)', need: 'Поставьте галочку согласия', fail: 'Не получилось, попробуйте позже', done: 'Почти готово!', done2: 'Нажмите кнопку и в Telegram нажмите START — после этого вы будете получать акции.', open: 'Открыть Telegram', already: 'Вы уже подписаны ✅', close: 'Закрыть', sale: 'Акция' },
-        en: { btn: 'Deals on Telegram', title: 'Get deal notifications', sub: 'Leave your number and tap the Telegram button — we will send deals and new products.', name: 'Name (optional)', phone: 'Mobile (5XX XXX XXX)', consent: 'I agree to receive store deals and news. I can unsubscribe anytime (/stop).', go: 'Subscribe', bad: 'Enter a valid number (9 digits, starts with 5)', need: 'Please tick the consent box', fail: 'Failed, try again later', done: 'Almost done!', done2: 'Tap the button and press START in Telegram — then you will receive deals.', open: 'Open Telegram', already: 'You are already subscribed ✅', close: 'Close', sale: 'Sale' },
-        hy: { btn: 'Ակցիաներ Telegram-ում', title: 'Ծանուցումներ ակցիաների մասին', sub: 'Թողեք համարը և սեղմեք Telegram կոճակը՝ կստանաք ակցիաներ և նոր ապրանքներ։', name: 'Անուն (ըստ ցանկության)', phone: 'Բջջային (5XX XXX XXX)', consent: 'Համաձայն եմ ստանալ ակցիաներ և նորություններ։ Կարող եմ ցանկացած պահի հրաժարվել (/stop)։', go: 'Բաժանորդագրվել', bad: 'Մուտքագրեք ճիշտ համար (9 թվանշան, սկսվում է 5-ով)', need: 'Նշեք համաձայնությունը', fail: 'Չստացվեց, փորձեք ավելի ուշ', done: 'Գրեթե պատրաստ է!', done2: 'Սեղմեք կոճակը և Telegram-ում սեղմեք START։', open: 'Բացել Telegram-ում', already: 'Դուք արդեն բաժանորդագրված եք ✅', close: 'Փակել', sale: 'Ակցիա' },
-        tr: { btn: "Telegram'da kampanyalar", title: 'Kampanya bildirimleri', sub: 'Numaranızı bırakın ve Telegram düğmesine basın — kampanya ve yeni ürünleri göndereceğiz.', name: 'İsim (isteğe bağlı)', phone: 'Cep (5XX XXX XXX)', consent: 'Kampanya ve haberleri almayı kabul ediyorum. İstediğim zaman ayrılabilirim (/stop).', go: 'Abone ol', bad: 'Geçerli bir numara girin (9 hane, 5 ile başlar)', need: 'Onay kutusunu işaretleyin', fail: 'Başarısız, sonra deneyin', done: 'Neredeyse bitti!', done2: "Düğmeye basın ve Telegram'da START'a basın.", open: "Telegram'ı aç", already: 'Zaten abonesiniz ✅', close: 'Kapat', sale: 'İndirim' },
-        zh: { btn: 'Telegram 优惠通知', title: '优惠通知', sub: '留下手机号并点击 Telegram 按钮，我们会发送优惠和新品。', name: '姓名（可选）', phone: '手机号 (5XX XXX XXX)', consent: '我同意接收店铺优惠和新闻，可随时退订 (/stop)。', go: '订阅', bad: '请输入有效号码（9位，以5开头）', need: '请勾选同意', fail: '失败，请稍后再试', done: '快好了！', done2: '点击按钮并在 Telegram 中点 START，之后即可收到优惠。', open: '打开 Telegram', already: '您已订阅 ✅', close: '关闭', sale: '特价' }
+        ka: { bank: 'რეკვიზიტები', btn: 'აქციები WhatsApp-ში', title: 'მიიღეთ შეტყობინებები აქციებზე', sub: 'დატოვეთ ნომერი — WhatsApp-ით გამოგიგზავნით აქციებს და ახალ პროდუქტებს.', name: 'სახელი (არასავალდებულო)', phone: 'მობილური (5XX XXX XXX)', consent: 'ვეთანხმები აქციების და სიახლეების მიღებას. ნებისმიერ დროს შემიძლია გავაუქმო (/stop).', go: 'გამოწერა', bad: 'შეიყვანეთ სწორი ნომერი (9 ციფრი, იწყება 5-ით)', need: 'მონიშნეთ თანხმობა', fail: 'ვერ მოხერხდა, სცადეთ მოგვიანებით', done: 'მადლობა!', done2: 'დარეგისტრირდით. აქციებს და სიახლეებს მიიღებთ WhatsApp-ით. გამოსაწერის გასაუქმებლად მოგვწერეთ „STOP“.', open: 'გახსნა Telegram-ში', already: 'თქვენ უკვე გამოწერილი ხართ ✅', close: 'დახურვა', sale: 'აქცია' },
+        ru: { bank: 'Реквизиты', btn: 'Акции в WhatsApp', title: 'Уведомления об акциях', sub: 'Оставьте номер — мы будем присылать акции и новые товары в WhatsApp.', name: 'Имя (не обязательно)', phone: 'Мобильный (5XX XXX XXX)', consent: 'Согласен получать акции и новости магазина. Можно отписаться в любой момент (/stop).', go: 'Подписаться', bad: 'Введите верный номер (9 цифр, начинается с 5)', need: 'Поставьте галочку согласия', fail: 'Не получилось, попробуйте позже', done: 'Спасибо!', done2: 'Вы зарегистрированы. Акции и новинки придут вам в WhatsApp. Чтобы отписаться, напишите нам «STOP».', open: 'Открыть Telegram', already: 'Вы уже подписаны ✅', close: 'Закрыть', sale: 'Акция' },
+        en: { bank: 'Bank details', btn: 'Deals on WhatsApp', title: 'Get deal notifications', sub: 'Leave your number — we will send deals and new products on WhatsApp.', name: 'Name (optional)', phone: 'Mobile (5XX XXX XXX)', consent: 'I agree to receive store deals and news. I can unsubscribe anytime (/stop).', go: 'Subscribe', bad: 'Enter a valid number (9 digits, starts with 5)', need: 'Please tick the consent box', fail: 'Failed, try again later', done: 'Thank you!', done2: 'You are registered. Deals and news will arrive on WhatsApp. To unsubscribe, message us “STOP”.', open: 'Open Telegram', already: 'You are already subscribed ✅', close: 'Close', sale: 'Sale' },
+        hy: { bank: 'Բանկային տվյալներ', btn: 'Ակցիաներ WhatsApp-ում', title: 'Ծանուցումներ ակցիաների մասին', sub: 'Թողեք համարը՝ ակցիաներն ու նոր ապրանքները կուղարկենք WhatsApp-ով։', name: 'Անուն (ըստ ցանկության)', phone: 'Բջջային (5XX XXX XXX)', consent: 'Համաձայն եմ ստանալ ակցիաներ և նորություններ։ Կարող եմ ցանկացած պահի հրաժարվել (/stop)։', go: 'Բաժանորդագրվել', bad: 'Մուտքագրեք ճիշտ համար (9 թվանշան, սկսվում է 5-ով)', need: 'Նշեք համաձայնությունը', fail: 'Չստացվեց, փորձեք ավելի ուշ', done: 'Շնորհակալություն։', done2: 'Դուք գրանցված եք։ Ակցիաները կստանաք WhatsApp-ով։ Հրաժարվելու համար գրեք «STOP»։', open: 'Բացել Telegram-ում', already: 'Դուք արդեն բաժանորդագրված եք ✅', close: 'Փակել', sale: 'Ակցիա' },
+        tr: { bank: 'Banka bilgileri', btn: "WhatsApp'ta kampanyalar", title: 'Kampanya bildirimleri', sub: 'Numaranızı bırakın — kampanya ve yeni ürünleri WhatsApp\'tan göndereceğiz.', name: 'İsim (isteğe bağlı)', phone: 'Cep (5XX XXX XXX)', consent: 'Kampanya ve haberleri almayı kabul ediyorum. İstediğim zaman ayrılabilirim (/stop).', go: 'Abone ol', bad: 'Geçerli bir numara girin (9 hane, 5 ile başlar)', need: 'Onay kutusunu işaretleyin', fail: 'Başarısız, sonra deneyin', done: 'Teşekkürler!', done2: 'Kayıt tamam. Kampanyalar WhatsApp\'tan gelecek. Ayrılmak için bize «STOP» yazın.', open: "Telegram'ı aç", already: 'Zaten abonesiniz ✅', close: 'Kapat', sale: 'İndirim' },
+        zh: { bank: '银行信息', btn: 'WhatsApp 优惠通知', title: '优惠通知', sub: '留下手机号，我们将通过 WhatsApp 发送优惠和新品。', name: '姓名（可选）', phone: '手机号 (5XX XXX XXX)', consent: '我同意接收店铺优惠和新闻，可随时退订 (/stop)。', go: '订阅', bad: '请输入有效号码（9位，以5开头）', need: '请勾选同意', fail: '失败，请稍后再试', done: '谢谢！', done2: '已注册，优惠将通过 WhatsApp 发送。退订请回复“STOP”。', open: '打开 Telegram', already: '您已订阅 ✅', close: '关闭', sale: '特价' }
     };
     function L() { var l = (typeof currentLang !== 'undefined' && currentLang) || 'ka'; return TX[l] ? TX[l] : TX.en; }
     function lang() { var l = (typeof currentLang !== 'undefined' && currentLang) || 'ka'; return /^(ka|ru|en)$/.test(l) ? l : 'en'; }
@@ -50,16 +50,34 @@
                     if (!j.ok) { er.textContent = j.error === 'phone' ? t.bad : t.fail; return; }
                     try { localStorage.setItem('mm_sub', '1'); } catch (e) { }
                     [nm, ph, lb, er, go].forEach(function (x) { x.remove(); });
-                    if (j.connected) { h.textContent = t.already; p.textContent = ''; return; }
                     h.textContent = '✅ ' + t.done; p.textContent = t.done2;
-                    if (j.tg_link) {
-                        var a = document.createElement('a'); a.href = j.tg_link; a.target = '_blank'; a.rel = 'noopener'; a.textContent = '✈️ ' + t.open;
-                        a.style.cssText = 'display:block;text-align:center;text-decoration:none;padding:13px;border-radius:12px;background:#229ED9;color:#fff;font-weight:800;font-size:16px;margin-top:14px';
-                        box.insertBefore(a, cl);
-                    }
                 })
                 .catch(function () { go.disabled = false; er.textContent = t.fail; });
         };
+    }
+    var BANKS = [['TBC BANK', 'GE49TB7564245064300048'], ['BANK OF GEORGIA', 'GE30BG0000000605352438'], ['LIBERTY BANK', 'GE46LB0711133103178000']];
+    function openBank() {
+        close();
+        var t = L();
+        overlay = document.createElement('div');
+        overlay.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:14px';
+        var box = document.createElement('div');
+        box.style.cssText = 'background:#141d36;color:#eef3ff;border-radius:16px;padding:18px;max-width:380px;width:100%;max-height:92vh;overflow:auto;font-family:inherit';
+        overlay.appendChild(box);
+        overlay.addEventListener('click', function (e) { if (e.target === overlay) close(); });
+        var h = document.createElement('div'); h.textContent = '💳 ' + t.bank; h.style.cssText = 'font-weight:800;font-size:18px;margin-bottom:8px'; box.appendChild(h);
+        BANKS.forEach(function (b) {
+            var d = document.createElement('div'); d.style.cssText = 'background:#0e1730;border-radius:12px;padding:10px 12px;margin-top:8px';
+            var n = document.createElement('div'); n.textContent = b[0]; n.style.cssText = 'font-size:13px;color:#93a3c7';
+            var i = document.createElement('div'); i.textContent = b[1]; i.style.cssText = 'font-weight:800;font-size:16px;letter-spacing:.5px;word-break:break-all';
+            var c = document.createElement('button'); c.type = 'button'; c.textContent = '📋 copy';
+            c.style.cssText = 'margin-top:6px;padding:6px 12px;border:0;border-radius:8px;background:#22d3ee;color:#04212a;font-weight:700';
+            c.onclick = function () { try { navigator.clipboard.writeText(b[1]); c.textContent = '✅'; } catch (e) { } };
+            d.appendChild(n); d.appendChild(i); d.appendChild(c); box.appendChild(d);
+        });
+        var cl = document.createElement('button'); cl.type = 'button'; cl.textContent = t.close; cl.onclick = close;
+        cl.style.cssText = 'width:100%;padding:10px;border:0;border-radius:12px;background:#1f2c52;color:#eef3ff;margin-top:12px'; box.appendChild(cl);
+        document.body.appendChild(overlay);
     }
     window.mmOpenSubscribe = open;
     function addLink() {
@@ -67,9 +85,13 @@
         var d = document.createElement('span'); d.className = 'phone-divider'; d.textContent = '|';
         var a = document.createElement('a'); a.id = 'sub-link'; a.href = '#'; a.className = 'phone-link version-switch';
         a.onclick = function (e) { e.preventDefault(); open(); };
-        hp.appendChild(d); hp.appendChild(a); refresh();
+        hp.appendChild(d); hp.appendChild(a);
+        var d2 = document.createElement('span'); d2.className = 'phone-divider'; d2.textContent = '|';
+        var a2 = document.createElement('a'); a2.id = 'bank-link'; a2.href = '#'; a2.className = 'phone-link version-switch';
+        a2.onclick = function (e) { e.preventDefault(); openBank(); };
+        hp.appendChild(d2); hp.appendChild(a2); refresh();
     }
-    function refresh() { var a = document.getElementById('sub-link'); if (a) a.textContent = '🔔 ' + L().btn; }
+    function refresh() { var a = document.getElementById('sub-link'); if (a) a.textContent = '🔔 ' + L().btn; var b = document.getElementById('bank-link'); if (b) b.textContent = '💳 ' + L().bank; }
     document.addEventListener('DOMContentLoaded', addLink);
     if (document.readyState !== 'loading') addLink();
     setInterval(refresh, 1500);

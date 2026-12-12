@@ -36,10 +36,9 @@ label.t{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--mut)}
 <div class="wrap"><div class="tabs"><button id="t1" class="on" onclick="tab(1)">Заказы</button><button id="t2" onclick="tab(2)">Товары</button><button id="t3" onclick="tab(3)">Клиенты</button></div>
 <div id="orders"></div>
 <div id="subs" style="display:none"><div id="sinfo"></div>
-<div class="card"><b>📣 Рассылка подписчикам</b><p class="mut" style="margin:4px 0 8px">Получат только те, кто подтвердил номер в Telegram.</p>
-<textarea id="bt" rows="4" maxlength="900" placeholder="Текст сообщения (например: Завтра скидка 20% на молочку!)"></textarea>
-<div class="row" style="margin-top:8px"><button class="g" onclick="bc(true,false)">Проба мне</button><span class="sp"></span><button onclick="bc(false,false)">Разослать</button></div>
-<div class="row" style="margin-top:8px"><button class="g" style="width:100%" onclick="bc(false,true)">🔥 Разослать список всех акций</button></div><p id="bmsg" class="warn"></p></div>
+<div class="card"><b>📣 Рассылка подписчикам</b><p class="mut" style="margin:4px 0 8px">Напишите текст (или нажмите «Текст из акций»), затем у нужного клиента нажмите зелёную кнопку WhatsApp — откроется чат с готовым сообщением, останется нажать «Отправить».</p>
+<textarea id="bt" rows="5" maxlength="900" placeholder="Текст сообщения (например: Завтра скидка 20% на молочку!)"></textarea>
+<div class="row" style="margin-top:8px"><button class="g" style="width:100%" onclick="saleText()">🔥 Текст из текущих акций</button></div></div>
 <div id="slist"></div></div>
 <div id="prods" style="display:none">
 <button onclick="toggleAdd()" style="width:100%;margin-bottom:10px">➕ Добавить новый товар</button>
@@ -47,7 +46,7 @@ label.t{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--mut)}
 <div style="height:8px"></div><input id="an" placeholder="Название товара">
 <div style="height:8px"></div><input id="ap" type="number" step="0.01" inputmode="decimal" placeholder="Цена, ₾">
 <div style="height:8px"></div><input id="as" type="number" inputmode="numeric" placeholder="Сколько штук есть (пусто = не считать)">
-<div style="height:8px"></div><label class="t"><input type="checkbox" style="width:auto" id="an2"> 🔔 Сообщить подписчикам о новом товаре</label>
+<div style="height:8px"></div>
 <div style="height:8px"></div><label class="mut">Фото товара (из галереи или камера):</label>
 <input id="af" type="file" accept="image/*" onchange="prevImg(this,'apv')"><img id="apv" style="display:none;max-width:120px;border-radius:10px;margin-top:8px">
 <div style="height:10px"></div><button onclick="addP()" style="width:100%">Добавить товар</button><p id="aerr" class="warn"></p></div>
@@ -62,16 +61,15 @@ function logout(){T='';localStorage.removeItem('mm_admin');clearInterval(timer);
 function start(){document.getElementById('login').style.display='none';document.getElementById('app').style.display='block';load();clearInterval(timer);timer=setInterval(function(){if(document.getElementById('prods').style.display=='none')loadO()},20000)}
 function tab(n){document.getElementById('orders').style.display=n==1?'block':'none';document.getElementById('prods').style.display=n==2?'block':'none';document.getElementById('subs').style.display=n==3?'block':'none';
  document.getElementById('t1').className=n==1?'on':'';document.getElementById('t2').className=n==2?'on':'';document.getElementById('t3').className=n==3?'on':'';if(n==3)loadS()}
-function loadS(){api('/api/admin/subscribers').then(function(j){var h='<div class="card"><b>Подписчики: '+j.total+'</b> · получают сообщения: <b>'+j.connected+'</b>';
- h+='<p class="mut" style="margin:4px 0 0">Остальные оставили номер, но не нажали «Старт» в Telegram — им рассылка не придёт.</p></div>';
- j.list.forEach(function(x){h+='<div class="card"><div class="row"><div><a style="color:var(--ac)" href="tel:+995'+esc(x.phone)+'">+995'+esc(x.phone)+'</a> '+esc(x.name)+'<div class="mut">'+new Date(x.created*1000).toLocaleDateString('ru-RU')+' · '+esc(x.lang)+'</div></div><span class="sp"></span>'
-  +(x.connected?'<span class="bd g">Telegram ✓</span>':'<span class="bd y">не подтвердил</span>')+'<button class="b" onclick="delS(\''+esc(x.phone)+'\')">✕</button></div></div>'});
- if(j.history&&j.history.length){h+='<h3>Прошлые рассылки</h3>';j.history.forEach(function(r){h+='<div class="card"><div class="mut">'+new Date(r.created*1000).toLocaleString('ru-RU',{timeZone:'Asia/Tbilisi'})+' · доставлено '+r.sent+(r.failed?', ошибок '+r.failed:'')+'</div><div style="white-space:pre-wrap">'+esc(r.text.split('\n')[0])+'</div></div>'})}
+function loadS(){api('/api/admin/subscribers').then(function(j){var h='<div class="card"><b>Подписчиков: '+j.total+'</b></div>';
+ j.list.forEach(function(x){if(!x.active)return;h+='<div class="card"><div class="row"><div><a style="color:var(--ac)" href="tel:+995'+esc(x.phone)+'">+995'+esc(x.phone)+'</a> '+esc(x.name)+'<div class="mut">'+new Date(x.created*1000).toLocaleDateString('ru-RU')+'</div></div><span class="sp"></span>'
+  +'<button style="background:#25d366;color:#04210f" onclick="waS(\''+esc(x.phone)+'\')">WhatsApp</button><button class="b" onclick="delS(\''+esc(x.phone)+'\')">✕</button></div></div>'});
  document.getElementById('slist').innerHTML=h})}
+function waS(ph){var t=document.getElementById('bt').value.trim();if(!t){alert('Сначала напишите текст сообщения выше');return}
+ window.open('https://wa.me/995'+ph+'?text='+encodeURIComponent(t+'\n\n🛒 https://onlineminimarket.duckdns.org\n(Чтобы отписаться, ответьте STOP)'),'_blank')}
+function saleText(){var l=PR.filter(function(p){return p.sale});if(!l.length){alert('Сейчас нет товаров по акции');return}
+ document.getElementById('bt').value='🔥 Акции в MINI MARKET:\n'+l.map(function(p){return '• '+p.name+' — '+p.sale.toFixed(2)+' ₾ (было '+(p.price_ov||p.price).toFixed(2)+')'+(p.sale_until?' до '+p.sale_until:'')}).join('\n')}
 function delS(ph){if(confirm('Удалить подписчика +995'+ph+'?'))api('/api/admin/subscriber/delete',{phone:ph}).then(loadS)}
-function bc(prev,auto){var m=document.getElementById('bmsg');m.textContent='';var t=document.getElementById('bt').value;
- if(!prev&&!confirm(auto?'Разослать список акций всем подписчикам?':'Разослать это сообщение всем подписчикам?'))return;
- api('/api/admin/broadcast',auto?{auto:'sales',preview:prev}:{text:t,preview:prev}).then(function(j){m.style.color=j.ok?'var(--ok)':'';m.textContent=j.ok?(prev?'Проба отправлена вам в Telegram':'Отправляется: '+j.queued+' чел.'):(j.error||'Ошибка');if(j.ok&&!prev&&!auto)document.getElementById('bt').value='';setTimeout(loadS,3000)})}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function loadO(){return api('/api/admin/orders').then(function(j){OR=j.orders;ST=j.statuses;drawO()})}
 function load(){loadO();api('/api/admin/products').then(function(j){PR=j.items;drawP()})}
@@ -94,8 +92,8 @@ function shrink(file){return new Promise(function(res,rej){var im=new Image();im
  res(c.toDataURL('image/jpeg',0.8))};im.onerror=function(){rej()};im.src=URL.createObjectURL(file)})}
 function upload(file){return shrink(file).then(function(d){return api('/api/admin/upload',{data:d})})}
 function addP(){var err=document.getElementById('aerr');err.textContent='';var f=document.getElementById('af').files[0];
- var go=function(img){api('/api/admin/add',{name:document.getElementById('an').value,price:document.getElementById('ap').value,stock:document.getElementById('as').value,image:img||'',notify:document.getElementById('an2').checked}).then(function(j){
-  if(j.ok){['an','ap','as','af'].forEach(function(i){document.getElementById(i).value=''});document.getElementById('an2').checked=false;document.getElementById('apv').style.display='none';toggleAdd();load()}else err.textContent=j.error||'Ошибка'})};
+ var go=function(img){api('/api/admin/add',{name:document.getElementById('an').value,price:document.getElementById('ap').value,stock:document.getElementById('as').value,image:img||''}).then(function(j){
+  if(j.ok){['an','ap','as','af'].forEach(function(i){document.getElementById(i).value=''});document.getElementById('apv').style.display='none';toggleAdd();load()}else err.textContent=j.error||'Ошибка'})};
  if(f){upload(f).then(function(j){if(j.ok)go(j.image);else err.textContent=j.error||'Фото не загрузилось'}).catch(function(){err.textContent='Не удалось прочитать фото'})}else go('')}
 function drawP(){var f=document.getElementById('f').value.toLowerCase(),h='';
  document.getElementById('chips').innerHTML=FLS.map(function(c){return '<button class="chip'+(FL==c[0]?' on':'')+'" onclick="setF(\''+c[0]+'\')">'+c[1]+'</button>'}).join('');
@@ -111,12 +109,12 @@ function drawP(){var f=document.getElementById('f').value.toLowerCase(),h='';
   +'<label class="t"><input type="checkbox" style="width:auto" id="ps'+i+'"'+(p.soldout?' checked':'')+'> нет в наличии</label><label class="t"><input type="checkbox" style="width:auto" id="ph'+i+'"'+(p.hidden?' checked':'')+'> скрыть</label></div>'
   +'<div class="row" style="margin-top:8px"><label class="t">🔥 Акция, ₾<input class="n" type="number" step="0.01" inputmode="decimal" id="pa'+i+'" value="'+(p.sale||'')+'" placeholder="—"></label>'
   +'<label class="t">до<input type="date" id="pd'+i+'" value="'+esc(p.sale_until||'')+'" style="width:150px"></label>'
-  +'<label class="t"><input type="checkbox" style="width:auto" id="pn'+i+'"> 🔔 сообщить</label></div>'
+  +'</div>'
   +'<div class="row" style="margin-top:8px">'+(p.added?'<label class="g" style="padding:9px 13px;border-radius:10px;background:#1f2c52">📷 Фото<input type="file" accept="image/*" style="display:none" onchange="chImg('+i+',this)"></label>':'')
   +'<button class="b" onclick="delP('+i+')">'+(p.added?'Удалить':'Убрать с сайта')+'</button><span class="sp"></span><button onclick="saveP('+i+')">Сохранить</button></div></div>'});
  document.getElementById('plist').innerHTML=h||'<p class="mut">Ничего не найдено</p>'}
 function saveP(i){var p=PR[i],v=document.getElementById('pp'+i).value;
- api('/api/admin/override',{name:p.name,price:v,stock:document.getElementById('pk'+i).value,soldout:document.getElementById('ps'+i).checked,hidden:document.getElementById('ph'+i).checked,sale:document.getElementById('pa'+i).value,sale_until:document.getElementById('pd'+i).value,notify:document.getElementById('pn'+i).checked}).then(function(j){if(j.error)alert(j.error);else if(j.notified)alert('Акция сохранена. Сообщение отправляется подписчикам: '+j.notified);load()})}
+ api('/api/admin/override',{name:p.name,price:v,stock:document.getElementById('pk'+i).value,soldout:document.getElementById('ps'+i).checked,hidden:document.getElementById('ph'+i).checked,sale:document.getElementById('pa'+i).value,sale_until:document.getElementById('pd'+i).value}).then(function(j){if(j.error)alert(j.error);load()})}
 function delP(i){var p=PR[i];if(!confirm((p.added?'Удалить навсегда: ':'Убрать с сайта: ')+p.name+'?'))return;api('/api/admin/remove',{name:p.name}).then(load)}
 function chImg(i,inp){var f=inp.files[0];if(!f)return;upload(f).then(function(j){if(!j.ok){alert(j.error||'Ошибка');return}api('/api/admin/setimage',{name:PR[i].name,image:j.image}).then(load)})}
 document.getElementById('pw').addEventListener('keydown',function(e){if(e.key=='Enter')login()});

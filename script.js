@@ -731,16 +731,6 @@ const steps = [
         promptKey: "greet"
     },
     {
-        id: "personalId", kind: "text",
-        promptKey: "ask_personal_id",
-        validate: (input) => {
-            const clean = input.replace(/\D/g, '');
-            if (clean.length !== 11) return t('err_personal_id');
-            return null;
-        },
-        format: (input) => input.replace(/\D/g, '')
-    },
-    {
         id: "mobile", kind: "text",
         promptKey: "ask_mobile",
         validate: (input) => {
@@ -792,21 +782,33 @@ const steps = [
         }
     },
     { id: "floorCode", kind: "text", promptKey: "ask_floor_code", showIf: () => !MM_PICKUP_ONLY },
-    { id: "freshnessReq", kind: "text", promptKey: "ask_freshness", remindBefore: true },
-    { id: "breadType", kind: "text", promptKey: "ask_bread" },
-    { id: "allergyNotes", kind: "text", promptKey: "ask_allergy" },
-    { id: "replacementPolicy", kind: "text", promptKey: "ask_replacement" },
-    { id: "deliveryTime", kind: "text", promptKey: "ask_delivery_time", showIf: () => isWorkingHours() },
     {
-        id: "deliveryTimeSlot", kind: "select",
-        promptKey: "ask_delivery_time_next_day",
-        showIf: () => !isWorkingHours(),
-        options: NEXT_DAY_SLOTS.map(slot => ({ value: slot, label: slot })),
-        onAnswer: (value) => { collectedData.deliveryTime = value; }
-    },
-    { id: "paymentMethod", kind: "text", promptKey: "ask_payment" },
-    { id: "changeRequirement", kind: "text", promptKey: "ask_change" }
+        id: "paymentMethod", kind: "choice", promptKey: "ask_payment_choice",
+        optionCodes: ["cash", "bank"],
+        labelOf: code => mmPayText(code),
+        onAnswer: (code) => {
+            collectedData.paymentMethod = code === 'bank' ? 'საბანკო გადარიცხვა (bank transfer)' : 'ნაღდი მაღაზიაში (cash in store)';
+            if (code === 'bank') setTimeout(() => appendAIMessage(mmBankText(), 'bot'), 200);
+        }
+    }
 ];
+
+const MM_BANKS = [
+    ['TBC BANK', 'GE49TB7564245064300048'],
+    ['BANK OF GEORGIA', 'GE30BG0000000605352438'],
+    ['LIBERTY BANK', 'GE46LB0711133103178000']
+];
+const MM_PAY_TX = {
+    ka: { cash: 'ნაღდი — მაღაზიაში', bank: 'საბანკო გადარიცხვა', ask: 'როგორ გადაიხდით?', head: 'საბანკო რეკვიზიტები (გადარიცხვისას მიუთითეთ თქვენი სახელი და ტელეფონი):' },
+    ru: { cash: 'Наличными в магазине', bank: 'Банковский перевод', ask: 'Как будете оплачивать?', head: 'Банковские реквизиты (в комментарии укажите имя и телефон):' },
+    en: { cash: 'Cash in store', bank: 'Bank transfer', ask: 'How would you like to pay?', head: 'Bank details (please add your name and phone in the comment):' },
+    hy: { cash: 'Կանխիկ խանութում', bank: 'Բանկային փոխանցում', ask: 'Ինչպե՞ս կվճարեք։', head: 'Բանկային տվյալներ (մեկնաբանության մեջ նշեք անունը և հեռախոսը)՝' },
+    tr: { cash: 'Mağazada nakit', bank: 'Banka havalesi', ask: 'Nasıl ödeyeceksiniz?', head: 'Banka bilgileri (açıklamaya ad ve telefon yazın):' },
+    zh: { cash: '到店付现金', bank: '银行转账', ask: '如何付款？', head: '银行信息（备注请写姓名和电话）：' }
+};
+function mmPayTx() { return MM_PAY_TX[currentLang] || MM_PAY_TX.en; }
+function mmPayText(code) { return mmPayTx()[code]; }
+function mmBankText() { return mmPayTx().head + '\n\n' + MM_BANKS.map(b => b[0] + '\n' + b[1]).join('\n\n'); }
 
 function findNextStepIndex(fromIndex) {
     let i = fromIndex + 1;
@@ -844,7 +846,7 @@ function renderStep(idx) {
         appendAIMessage(t('remind_visit'), 'bot');
     }
 
-    appendAIMessage(t(step.promptKey), 'bot');
+    appendAIMessage(step.promptKey === 'ask_payment_choice' ? mmPayTx().ask : t(step.promptKey), 'bot');
 
     if (step.kind === "text") {
         document.getElementById('ai-input-wrapper').classList.remove('hidden');
@@ -891,10 +893,10 @@ function renderChoiceButtons(step) {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'chat-choice-btn';
-        btn.innerText = t('zone_' + code);
+        btn.innerText = step.labelOf ? step.labelOf(code) : t('zone_' + code);
         btn.addEventListener('click', () => {
             wrap.remove();
-            appendAIMessage(t('zone_' + code), 'user');
+            appendAIMessage(step.labelOf ? step.labelOf(code) : t('zone_' + code), 'user');
             if (step.onAnswer) step.onAnswer(code);
             advanceFlow();
         });
@@ -1039,11 +1041,9 @@ function buildOrderMessage() {
 `🛒 ახალი შეკვეთა MINI MARKET-ში
 ----------------------------------
 👤 მყიდველი: ${collectedData.fullName}
-🆔 პირადი №: ${collectedData.personalId}
 📞 ტელეფონი: +995${collectedData.mobile}
 🌐 ზონა: ${zoneDisplay}
 📍 მისამართი: ${addressDisplay}
-🏢 სართული/კოდი/ნიშანი: ${collectedData.floorCode}
 
 📦 პროდუქცია:
 ${itemsText}
@@ -1052,14 +1052,7 @@ ${itemsText}
 🚚 მიწოდება: ${finalDelivery.toFixed(2)} ₾
 ✅ სულ ჯამი: ${finalTotal.toFixed(2)} ₾
 
-📋 დამატებითი დეტალები:
-• ვარგისიანობის მოთხოვნა: ${collectedData.freshnessReq}
-• პურის ტიპი: ${collectedData.breadType}
-• ალერგიები: ${collectedData.allergyNotes}
-• ჩანაცვლება: ${collectedData.replacementPolicy}
-• სასურველი დრო: ${collectedData.deliveryTime}
-• გადახდის მეთოდი: ${collectedData.paymentMethod}
-• ხურდის საჭიროება: ${collectedData.changeRequirement}`
+• გადახდის მეთოდი: ${collectedData.paymentMethod}`
     );
 }
 
@@ -1133,16 +1126,7 @@ async function submitOrderToApi() {
         const subtotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
         const delivery = subtotal >= 250 ? 0 : deliveryCost;
         const village = collectedData.zoneChoice === 'village';
-        const extra = [
-            (!MM_PICKUP_ONLY && collectedData.floorCode) && ('სართული/კოდი: ' + collectedData.floorCode),
-            'ვარგისიანობა: ' + collectedData.freshnessReq,
-            'პური: ' + collectedData.breadType,
-            'ალერგიები: ' + collectedData.allergyNotes,
-            'ჩანაცვლება: ' + collectedData.replacementPolicy,
-            'დრო: ' + collectedData.deliveryTime,
-            'გადახდა: ' + collectedData.paymentMethod,
-            'ხურდა: ' + collectedData.changeRequirement
-        ].filter(Boolean).join('\n');
+        const extra = 'გადახდა: ' + collectedData.paymentMethod;
         const res = await fetch(MM_API + '/api/order', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -1203,6 +1187,7 @@ async function sendFinalOrder() {
 
     if (success) {
         appendAIMessage(t('success_msg'), 'bot');
+        if (/bank transfer/.test(collectedData.paymentMethod || '')) appendAIMessage(mmBankText(), 'bot');
         appendTrackLink();
         btn.classList.add('hidden');
         launchConfetti();
