@@ -430,7 +430,9 @@ def broadcast_job(kind, builder, only_chat=None):
     sent = failed = 0
     sample = ""
     for r in rows:
-        txt = builder(r["lang"])
+        txt = builder("ka")
+        if WA_CHANNEL and WA_CHANNEL not in txt:
+            txt += "\n💬 WhatsApp: " + WA_CHANNEL
         sample = sample or txt
         res = tg("sendMessage", {"chat_id": r["tg_chat"], "text": txt, "disable_web_page_preview": True})
         if res and res.get("ok"):
@@ -551,7 +553,7 @@ def handle_customer_message(msg):
         r = q("SELECT phone,lang FROM subscribers WHERE token=?", (m.group(1),), one=True)
         if r:
             q("UPDATE subscribers SET tg_chat=?, active=1 WHERE phone=?", (chat, r["phone"]), commit=True)
-            tg("sendMessage", {"chat_id": chat, "text": stext(r["lang"], "ok")})
+            tg("sendMessage", {"chat_id": chat, "text": stext("ka", "ok") + ("\n💬 WhatsApp: " + WA_CHANNEL if WA_CHANNEL else "")})
             return
     if text.startswith("/start"):
         tg("sendMessage", {"chat_id": chat, "text": stext("ka", "hello") + "\n" + stext("ru", "hello")})

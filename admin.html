@@ -66,9 +66,9 @@ function loadS(){api('/api/admin/subscribers').then(function(j){var h='<div clas
   +'<button style="background:#25d366;color:#04210f" onclick="waS(\''+esc(x.phone)+'\')">WhatsApp</button><button class="b" onclick="delS(\''+esc(x.phone)+'\')">✕</button></div></div>'});
  document.getElementById('slist').innerHTML=h})}
 function waS(ph){var t=document.getElementById('bt').value.trim();if(!t){alert('Сначала напишите текст сообщения выше');return}
- window.open('https://wa.me/995'+ph+'?text='+encodeURIComponent(t+'\n\n🛒 https://onlineminimarket.duckdns.org\n(Чтобы отписаться, ответьте STOP)'),'_blank')}
+ window.open('https://wa.me/995'+ph+'?text='+encodeURIComponent(t+'\n\n🛒 https://onlineminimarket.duckdns.org\n(გამოწერის გასაუქმებლად დაწერეთ STOP)'),'_blank')}
 function saleText(){var l=PR.filter(function(p){return p.sale});if(!l.length){alert('Сейчас нет товаров по акции');return}
- document.getElementById('bt').value='🔥 Акции в MINI MARKET:\n'+l.map(function(p){return '• '+p.name+' — '+p.sale.toFixed(2)+' ₾ (было '+(p.price_ov||p.price).toFixed(2)+')'+(p.sale_until?' до '+p.sale_until:'')}).join('\n')}
+ document.getElementById('bt').value='🔥 აქციები MINI MARKET-ში:\n'+l.map(function(p){return '• '+p.name+' — '+p.sale.toFixed(2)+' ₾ (იყო '+(p.price_ov||p.price).toFixed(2)+')'+(p.sale_until?' — '+p.sale_until+'-მდე':'')}).join('\n')}
 function delS(ph){if(confirm('Удалить подписчика +995'+ph+'?'))api('/api/admin/subscriber/delete',{phone:ph}).then(loadS)}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function loadO(){return api('/api/admin/orders').then(function(j){OR=j.orders;ST=j.statuses;drawO()})}
