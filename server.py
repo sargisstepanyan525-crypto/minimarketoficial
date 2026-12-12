@@ -415,9 +415,17 @@ def norm_phone(v):
 
 def bot_username():
     if _bot["u"] is None:
-        r = tg("getMe", {})
-        if r and r.get("ok"):
-            _bot["u"] = r["result"].get("username") or ""
+        if ENV.get("TG_BOT"):
+            _bot["u"] = ENV["TG_BOT"].lstrip("@")
+        else:
+            for _ in range(2):
+                r = tg("getMe", {})
+                if r and r.get("ok"):
+                    _bot["u"] = r["result"].get("username") or ""
+                    break
+                time.sleep(1)
+    if not _bot["u"]:
+        print("bot_username: getMe failed", flush=True)
     return _bot["u"] or ""
 
 
@@ -981,6 +989,7 @@ if __name__ == "__main__":
     if TG_TOKEN:
         threading.Thread(target=poll_telegram, daemon=True).start()
         threading.Thread(target=auto_broadcast_loop, daemon=True).start()
+        threading.Thread(target=bot_username, daemon=True).start()
     threading.Thread(target=wa_scheduler, daemon=True).start()
     print("MINI MARKET API on port", PORT)
     ThreadingHTTPServer(("127.0.0.1", PORT), H).serve_forever()
