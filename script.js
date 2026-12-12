@@ -7,7 +7,171 @@
 let allProducts = [];
 let cart = [];
 
-let deliveryCost = 3.00;
+// ===== Режим «только самовывоз» (доставки нет). Поставьте false, чтобы вернуть доставку. =====
+const MM_PICKUP_ONLY = true;
+const PICKUP_TEXTS = {
+ "ka": {
+  "hero_subtitle": "აირჩიეთ პროდუქტი, დაელაპარაკეთ ჩვენს AI კონსულტანტს — და თქვენი შეკვეთა მზად დაგხვდებათ მაღაზიაში.",
+  "feature_delivery_label": "თვითგატანა",
+  "feature_delivery_value": "უფასოდ",
+  "ticket_zone_label": "გატანის ადგილი",
+  "ticket_zone_value": "მაღაზია, იაძის ქ. #2ი",
+  "ticket_fee_label": "ღირებულება",
+  "ticket_fee_value": "უფასო",
+  "bill_delivery": "თვითგატანა:",
+  "zone_pickup": "თვითგატანა მაღაზიიდან",
+  "ask_delivery_time": "როდის გსურთ შეკვეთის გატანა? (მიუთითეთ სასურველი დრო):",
+  "ask_delivery_time_next_day": "ღამის საათებია, ამიტომ შეკვეთა მზად იქნება ხვალ. რომელ დროს გირჩევნიათ გატანა?",
+  "ask_payment": "გადახდას როგორ გეგმავთ: ნაღდი ანგარიშსწორებით მაღაზიაში თუ საბანკო გადარიცხვით?",
+  "ask_change": "თუ ნაღდი ანგარიშსწორებაა, ხურდა მოგიმზადოთ? (რა თანხიდან)",
+  "outside_hours_notice": "🌙 ამჟამად არასამუშაო საათია (10:00 - 18:00), მაგრამ შეკვეთის გაფორმება მაინც შეგიძლიათ! შეკვეთა მზად იქნება ხვალ, თქვენს მიერ არჩეულ დროს.",
+  "faq_greeting": "გამარჯობა! 👋 მე ვარ Nare AI. შემიძლია გიპასუხოთ მუშაობის საათებზე, თვითგატანაზე, გადახდაზე და სხვა კითხვებზე. რით დაგეხმაროთ?",
+  "faq_ans_delivery": "ამჟამად მიწოდება არ გვაქვს — შეკვეთას აფორმებთ საიტზე და თავად იღებთ მაღაზიიდან: ახალციხე, იაძის ქ. #2ი, ყოველდღე 10:00-18:00. თვითგატანა უფასოა.",
+  "faq_ans_free_delivery": "თვითგატანა სრულიად უფასოა — შეკვეთას უბრალოდ მაღაზიაში იღებთ.",
+  "faq_ans_villages": "სოფლებში მიწოდება ამჟამად არ არის. შეკვეთა გააფორმეთ საიტზე და წაიღეთ მაღაზიიდან იაძის ქ. #2ი-ში.",
+  "faq_ans_who": "მე ვარ Nare AI — Mini Market-ის ჭკვიანი კონსულტანტი — შემიძლია გიპასუხოთ კითხვებზე მუშაობის საათების, თვითგატანის, გადახდის და პროდუქტების შესახებ, ასევე დაგეხმაროთ შეკვეთის გაფორმებაში.",
+  "faq_ans_greeting": "გამარჯობა! 👋 რით შემიძლია დაგეხმაროთ — მუშაობის საათები, თვითგატანა, გადახდა თუ კონკრეტული პროდუქტი გაინტერესებთ?",
+  "faq_quick_delivery": "თვითგატანა",
+  "recap_intro": "მადლობა, {name}! თქვენი შეკვეთა: {count} ერთეული, {zone}. ჯამში გადასახდელია {total} ₾. დააჭირეთ ღილაკს დასადასტურებლად 👇",
+  "marquee_item_1": "შეუკვეთეთ ონლაინ — წაიღეთ მაღაზიიდან",
+  "success_msg": "✅ თქვენი შეკვეთა წარმატებით მიღებულია! მზად რომ იქნება, დაგიკავშირდებით. გატანა: ახალციხე, იაძის ქ. #2ი.\n\nმადლობა რომ გვირჩევთ! 🙏"
+ },
+ "ru": {
+  "hero_subtitle": "Выберите товары, напишите нашему AI-консультанту - и заказ будет ждать вас в магазине.",
+  "feature_delivery_label": "Самовывоз",
+  "feature_delivery_value": "Бесплатно",
+  "ticket_zone_label": "Где забрать",
+  "ticket_zone_value": "Магазин, ул. Иадзе №2и",
+  "ticket_fee_label": "Стоимость",
+  "ticket_fee_value": "Бесплатно",
+  "bill_delivery": "Самовывоз:",
+  "zone_pickup": "самовывоз из магазина",
+  "ask_delivery_time": "Когда вам удобно забрать заказ? (укажите предпочтительное время):",
+  "ask_delivery_time_next_day": "Сейчас ночь, поэтому заказ будет готов завтра. Какое время вам подходит?",
+  "ask_payment": "Как планируете оплатить: наличными в магазине или банковским переводом?",
+  "ask_change": "Если оплата наличными, приготовить ли сдачу (с какой суммы)?",
+  "outside_hours_notice": "🌙 Сейчас нерабочее время (10:00 - 18:00), но вы всё равно можете оформить заказ! Он будет готов завтра, в выбранное вами время.",
+  "faq_greeting": "Привет! 👋 Я Nare AI. Я могу ответить на вопросы о часах работы, самовывозе, оплате и не только. Чем помочь?",
+  "faq_ans_delivery": "Сейчас доставки нет: оформите заказ на сайте и заберите его в магазине — Ахалцихе, ул. Иадзе №2и, ежедневно 10:00–18:00. Самовывоз бесплатный.",
+  "faq_ans_free_delivery": "Самовывоз полностью бесплатный — вы просто забираете заказ в магазине.",
+  "faq_ans_villages": "Доставки в сёла сейчас нет. Оформите заказ на сайте и заберите его в магазине на ул. Иадзе №2и.",
+  "faq_ans_who": "Я Nare AI — умный консультант Mini Market — могу ответить на вопросы о часах работы, самовывозе, оплате и товарах, а также помочь оформить заказ.",
+  "faq_ans_greeting": "Здравствуйте! 👋 Чем могу помочь — часы работы, самовывоз, оплата или ищете конкретный товар?",
+  "faq_quick_delivery": "Самовывоз",
+  "recap_intro": "Спасибо, {name}! Ваш заказ: {count} товар(ов), {zone}. К оплате: {total} ₾. Нажмите кнопку ниже для подтверждения 👇",
+  "marquee_item_1": "Заказ онлайн — самовывоз из магазина",
+  "success_msg": "✅ Ваш заказ успешно получен! Мы свяжемся с вами, когда он будет готов. Самовывоз: Ахалцихе, ул. Иадзе №2и.\n\nСпасибо, что выбрали нас! 🙏"
+ },
+ "en": {
+  "hero_subtitle": "Pick your products, chat with our AI assistant - and your order will be waiting for you at the store.",
+  "feature_delivery_label": "Store pickup",
+  "feature_delivery_value": "Free",
+  "ticket_zone_label": "Pickup point",
+  "ticket_zone_value": "Store, Iadze St. #2i",
+  "ticket_fee_label": "Cost",
+  "ticket_fee_value": "Free",
+  "bill_delivery": "Store pickup:",
+  "zone_pickup": "store pickup",
+  "ask_delivery_time": "When would you like to pick up your order? (please specify your preferred time):",
+  "ask_delivery_time_next_day": "It's night time, so your order will be ready tomorrow. Which time works best for you?",
+  "ask_payment": "How would you like to pay: cash at the store or bank transfer?",
+  "ask_change": "If paying cash, should we prepare change (from what amount)?",
+  "outside_hours_notice": "🌙 We're outside working hours right now (10:00 - 18:00), but you can still place your order! It will be ready tomorrow, at the time you choose.",
+  "faq_greeting": "Hi! 👋 I'm Nare AI. I can answer questions about working hours, store pickup, payment and more. How can I help?",
+  "faq_ans_delivery": "We don't deliver right now: place your order on the site and pick it up at the store - Akhaltsikhe, Iadze St. #2i, daily 10:00-18:00. Pickup is free.",
+  "faq_ans_free_delivery": "Store pickup is completely free - you just collect your order at the store.",
+  "faq_ans_villages": "There is no village delivery right now. Place your order on the site and pick it up at the store on Iadze St. #2i.",
+  "faq_ans_who": "I'm Nare AI, Mini Market's smart assistant - I can answer questions about hours, store pickup, payment and products, and help you place an order.",
+  "faq_ans_greeting": "Hello! 👋 How can I help - working hours, store pickup, payment, or are you looking for a specific product?",
+  "faq_quick_delivery": "Pickup",
+  "recap_intro": "Thank you, {name}! Your order: {count} item(s), {zone}. Total to pay: {total} GEL. Tap the button below to confirm 👇",
+  "marquee_item_1": "Order online - pick up at the store",
+  "success_msg": "✅ Your order has been received! We'll contact you when it's ready. Pickup: Akhaltsikhe, Iadze St. #2i.\n\nThank you for choosing us! 🙏"
+ },
+ "hy": {
+  "hero_subtitle": "Ընտրեք ապրանքները, գրեք մեր AI խորհրդատուին՝ և պատվերը ձեզ կսպասի խանութում։",
+  "feature_delivery_label": "Վերցնել խանութից",
+  "feature_delivery_value": "Անվճար",
+  "ticket_zone_label": "Որտեղ վերցնել",
+  "ticket_zone_value": "Խանութ, Իաձեի փ. 2ի",
+  "ticket_fee_label": "Արժեք",
+  "ticket_fee_value": "Անվճար",
+  "bill_delivery": "Վերցնել խանութից՝",
+  "zone_pickup": "վերցնել խանութից",
+  "ask_delivery_time": "Երբ է ձեզ հարմար վերցնել պատվերը։ (նշեք նախընտրելի ժամը)՝",
+  "ask_delivery_time_next_day": "Գիշեր է, ուստի պատվերը պատրաստ կլինի վաղը։ Ո՞ր ժամն է ձեզ հարմար։",
+  "ask_payment": "Ինչպե՞ս եք նախատեսում վճարել՝ կանխիկ խանութում, թե բանկային փոխանցմամբ։",
+  "ask_change": "Եթե վճարումը կանխիկ է, պատրաստե՞նք մանր (ո՞ր գումարից)։",
+  "outside_hours_notice": "🌙 Այժմ ոչ աշխատանքային ժամ է (10:00 - 18:00), բայց կարող եք պատվեր կատարել։ Այն պատրաստ կլինի վաղը՝ ձեր ընտրած ժամին։",
+  "faq_greeting": "Բարև։ 👋 Ես Nare AI-ն եմ։ Կարող եմ պատասխանել աշխատանքային ժամերի, խանութից վերցնելու, վճարման և այլ հարցերին։ Ինչով օգնեմ։",
+  "faq_ans_delivery": "Այժմ առաքում չկա. պատվիրեք կայքում և վերցրեք խանութից՝ Ախալցխա, Իաձեի փ. 2ի, ամեն օր 10:00–18:00։ Խանութից վերցնելն անվճար է։",
+  "faq_ans_free_delivery": "Խանութից վերցնելը լիովին անվճար է։",
+  "faq_ans_villages": "Գյուղերում առաքում այժմ չկա։ Պատվիրեք կայքում և վերցրեք խանութից՝ Իաձեի փ. 2ի։",
+  "faq_ans_who": "Ես Nare AI-ն եմ՝ Mini Market-ի խելացի խորհրդատուն՝ կարող եմ պատասխանել աշխատանքային ժամերի, վերցնելու, վճարման և ապրանքների մասին, ինչպես նաև օգնել պատվերի ձևակերպմանը։",
+  "faq_ans_greeting": "Բարև։ 👋 Ինչո՞վ կարող եմ օգնել՝ աշխատանքային ժամեր, վերցնել խանութից, վճարում, թե կոնկրետ ապրանք։",
+  "faq_quick_delivery": "Վերցնել խանութից",
+  "recap_intro": "Շնորհակալություն, {name}։ Ձեր պատվերը՝ {count} միավոր, {zone}։ Վճարման ենթակա՝ {total} ₾։ Սեղմեք կոճակը հաստատելու համար 👇",
+  "marquee_item_1": "Պատվիրեք առցանց՝ վերցրեք խանութից",
+  "success_msg": "✅ Ձեր պատվերը ընդունված է։ Պատրաստ լինելուն պես կկապվենք ձեզ հետ։ Վերցնել՝ Ախալցխա, Իաձեի փ. 2ի։\n\nՇնորհակալություն։ 🙏"
+ },
+ "tr": {
+  "hero_subtitle": "Ürünleri seçin, AI danışmanımızla konuşun — siparişiniz mağazada sizi beklesin.",
+  "feature_delivery_label": "Mağazadan teslim",
+  "feature_delivery_value": "Ücretsiz",
+  "ticket_zone_label": "Teslim yeri",
+  "ticket_zone_value": "Mağaza, Iadze Cd. 2i",
+  "ticket_fee_label": "Ücret",
+  "ticket_fee_value": "Ücretsiz",
+  "bill_delivery": "Mağazadan teslim:",
+  "zone_pickup": "mağazadan teslim",
+  "ask_delivery_time": "Siparişi ne zaman almak istersiniz? (tercih ettiğiniz zamanı yazın):",
+  "ask_delivery_time_next_day": "Şu an gece, bu yüzden sipariş yarın hazır olacak. Hangi saat uygun?",
+  "ask_payment": "Nasıl ödemeyi planlıyorsunuz: mağazada nakit mi, banka havalesi mi?",
+  "ask_change": "Nakit ise bozuk para hazırlayalım mı (hangi tutardan)?",
+  "outside_hours_notice": "🌙 Şu an çalışma saatleri dışında (10:00 - 18:00), ama yine de sipariş verebilirsiniz! Sipariş yarın, seçtiğiniz saatte hazır olacak.",
+  "faq_greeting": "Merhaba! 👋 Ben Nare AI. Çalışma saatleri, mağazadan teslim, ödeme ve daha fazlası hakkında soru sorabilirsiniz. Nasıl yardımcı olayım?",
+  "faq_ans_delivery": "Şu an kurye teslimatı yok: siteden sipariş verin ve mağazadan alın — Ahaltsihe, Iadze Cd. 2i, her gün 10:00–18:00. Mağazadan teslim ücretsizdir.",
+  "faq_ans_free_delivery": "Mağazadan teslim tamamen ücretsizdir.",
+  "faq_ans_villages": "Köylere teslimat şu an yok. Siteden sipariş verin ve mağazadan Iadze Cd. 2i'den alın.",
+  "faq_ans_who": "Ben Nare AI, Mini Market'in akıllı danışmanıyım — çalışma saatleri, mağazadan teslim, ödeme ve ürünler hakkında soruları yanıtlayabilir, sipariş vermenize yardımcı olabilirim.",
+  "faq_ans_greeting": "Merhaba! 👋 Nasıl yardımcı olabilirim — çalışma saatleri, mağazadan teslim, ödeme ya da belirli bir ürün?",
+  "faq_quick_delivery": "Mağazadan teslim",
+  "recap_intro": "Teşekkürler, {name}! Siparişiniz: {count} ürün, {zone}. Ödenecek: {total} ₾. Onaylamak için aşağıdaki düğmeye basın 👇",
+  "marquee_item_1": "Online sipariş — mağazadan teslim",
+  "success_msg": "✅ Siparişiniz alındı! Hazır olunca sizinle iletişime geçeceğiz. Teslim: Ahaltsihe, Iadze Cd. 2i.\n\nBizi seçtiğiniz için teşekkürler! 🙏"
+ },
+ "zh": {
+  "hero_subtitle": "选择商品，与我们的AI顾问聊天——订单将在店里等您。",
+  "feature_delivery_label": "到店自提",
+  "feature_delivery_value": "免费",
+  "ticket_zone_label": "取货地点",
+  "ticket_zone_value": "门店，Iadze街2i号",
+  "ticket_fee_label": "费用",
+  "ticket_fee_value": "免费",
+  "bill_delivery": "到店自提：",
+  "zone_pickup": "到店自提",
+  "ask_delivery_time": "您想什么时候来取订单？（请填写希望的时间）：",
+  "ask_delivery_time_next_day": "现在是夜间，订单将在明天备好。您方便哪个时间？",
+  "ask_payment": "您打算如何付款：到店付现金还是银行转账？",
+  "ask_change": "如果付现金，需要我们准备零钱吗（从多少金额起）？",
+  "outside_hours_notice": "🌙 现在不是营业时间（10:00 - 18:00），但您仍可以下单！订单将在明天您选择的时间备好。",
+  "faq_greeting": "您好！👋 我是Nare AI。我可以回答营业时间、到店自提、付款等问题。有什么可以帮您？",
+  "faq_ans_delivery": "目前不提供送货：请在网站下单，然后到店自提——阿哈尔齐赫，Iadze街2i号，每天10:00–18:00。自提免费。",
+  "faq_ans_free_delivery": "到店自提完全免费。",
+  "faq_ans_villages": "目前不送货到村。请在网站下单，到Iadze街2i号的门店自提。",
+  "faq_ans_who": "我是Nare AI，Mini Market的智能顾问，可以回答营业时间、到店自提、付款和商品问题，也可以帮您下单。",
+  "faq_ans_greeting": "您好！👋 需要什么帮助——营业时间、到店自提、付款，还是想找具体商品？",
+  "faq_quick_delivery": "到店自提",
+  "recap_intro": "谢谢，{name}！您的订单：{count}件商品，{zone}。应付：{total} ₾。点击下方按钮确认 👇",
+  "marquee_item_1": "线上下单——到店自提",
+  "success_msg": "✅ 您的订单已收到！备好后我们会联系您。取货地址：阿哈尔齐赫，Iadze街2i号。\n\n感谢您的选择！🙏"
+ }
+};
+if (MM_PICKUP_ONLY && typeof translations !== 'undefined') {
+    Object.keys(PICKUP_TEXTS).forEach(l => { if (translations[l]) Object.assign(translations[l], PICKUP_TEXTS[l]); });
+}
+
+let deliveryCost = MM_PICKUP_ONLY ? 0 : 3.00;
 
 // Web3Forms delivers this order straight to the shop's inbox in the background.
 const WEB3FORMS_ACCESS_KEY = "5c6ec571-bc5b-4d67-b235-26c5655fb970";
@@ -48,7 +212,7 @@ const VILLAGE_DELIVERY_PRICES = {
 const NEXT_DAY_SLOTS = ["10:00-12:00", "12:00-14:00", "14:00-16:00", "16:00-18:00"];
 
 let collectedData = {
-    fullName: "", personalId: "", mobile: "", zoneChoice: "", village: "", cityAddress: "",
+    fullName: "", personalId: "", mobile: "", zoneChoice: MM_PICKUP_ONLY ? "pickup" : "", village: "", cityAddress: "",
     floorCode: "", freshnessReq: "", breadType: "", allergyNotes: "", replacementPolicy: "",
     deliveryTime: "", paymentMethod: "", changeRequirement: ""
 };
@@ -435,7 +599,7 @@ function updateCartTotals() {
     const subtotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
     let currentDelivery = deliveryCost;
 
-    if (subtotal >= 250 || cart.length === 0) {
+    if (subtotal >= 250 || cart.length === 0 || MM_PICKUP_ONLY) {
         currentDelivery = 0;
     }
 
@@ -446,7 +610,11 @@ function updateCartTotals() {
     document.getElementById('final-price').innerText = finalTotal.toFixed(2);
 
     const hint = document.getElementById('free-delivery-hint');
-    if (hint) {
+    if (MM_PICKUP_ONLY) {
+        const line = document.getElementById('delivery-price');
+        if (line && line.closest('.bill-line')) line.closest('.bill-line').style.display = 'none';
+        if (hint) hint.classList.add('hidden');
+    } else if (hint) {
         if (subtotal <= 0) {
             hint.classList.add('hidden');
             hint.classList.remove('reached');
@@ -513,7 +681,7 @@ function openCheckoutModal() {
         return;
     }
 
-    deliveryCost = CITY_DELIVERY_PRICE;
+    deliveryCost = MM_PICKUP_ONLY ? 0 : CITY_DELIVERY_PRICE;
     renderCartItems();
     updateCartTotals();
 
@@ -532,7 +700,7 @@ function openCheckoutModal() {
 
     // reset collected data / flow state for a fresh order
     collectedData = {
-        fullName: "", personalId: "", mobile: "", zoneChoice: "", village: "", cityAddress: "",
+        fullName: "", personalId: "", mobile: "", zoneChoice: MM_PICKUP_ONLY ? "pickup" : "", village: "", cityAddress: "",
         floorCode: "", freshnessReq: "", breadType: "", allergyNotes: "", replacementPolicy: "",
         deliveryTime: "", paymentMethod: "", changeRequirement: ""
     };
@@ -588,6 +756,7 @@ const steps = [
     {
         id: "zoneChoice", kind: "choice",
         promptKey: "ask_zone",
+        showIf: () => !MM_PICKUP_ONLY,
         optionCodes: ["city", "village"],
         onAnswer: (code) => {
             collectedData.zoneChoice = code;
@@ -621,7 +790,7 @@ const steps = [
             return null;
         }
     },
-    { id: "floorCode", kind: "text", promptKey: "ask_floor_code" },
+    { id: "floorCode", kind: "text", promptKey: "ask_floor_code", showIf: () => !MM_PICKUP_ONLY },
     { id: "freshnessReq", kind: "text", promptKey: "ask_freshness", remindBefore: true },
     { id: "breadType", kind: "text", promptKey: "ask_bread" },
     { id: "allergyNotes", kind: "text", promptKey: "ask_allergy" },
@@ -704,7 +873,7 @@ function buildRecapMessage() {
     const finalDelivery = subtotal >= 250 ? 0 : deliveryCost;
     const total = subtotal + finalDelivery;
     const itemCount = cart.reduce((sum, item) => sum + item.qty, 0);
-    const zoneText = collectedData.zoneChoice === "village" ? collectedData.village : t('zone_city');
+    const zoneText = MM_PICKUP_ONLY ? t('zone_pickup') : (collectedData.zoneChoice === "village" ? collectedData.village : t('zone_city'));
 
     return t('recap_intro')
         .replace('{name}', collectedData.fullName || '')
@@ -857,13 +1026,13 @@ function buildOrderMessage() {
     let finalDelivery = subtotal >= 250 ? 0 : deliveryCost;
     const finalTotal = subtotal + finalDelivery;
 
-    const zoneDisplay = collectedData.zoneChoice === "village"
+    const zoneDisplay = MM_PICKUP_ONLY ? "თვითგატანა (მაღაზიიდან)" : (collectedData.zoneChoice === "village"
         ? `სოფელი/თემი: ${collectedData.village}`
-        : "ქალაქი";
+        : "ქალაქი");
 
-    const addressDisplay = collectedData.zoneChoice === "village"
+    const addressDisplay = MM_PICKUP_ONLY ? "მაღაზიიდან გატანა" : (collectedData.zoneChoice === "village"
         ? `${collectedData.village} (იხ. ზონა)`
-        : collectedData.cityAddress;
+        : collectedData.cityAddress);
 
     return (
 `🛒 ახალი შეკვეთა MINI MARKET-ში
@@ -958,7 +1127,7 @@ async function submitOrderToApi() {
         const delivery = subtotal >= 250 ? 0 : deliveryCost;
         const village = collectedData.zoneChoice === 'village';
         const extra = [
-            collectedData.floorCode && ('სართული/კოდი: ' + collectedData.floorCode),
+            (!MM_PICKUP_ONLY && collectedData.floorCode) && ('სართული/კოდი: ' + collectedData.floorCode),
             'ვარგისიანობა: ' + collectedData.freshnessReq,
             'პური: ' + collectedData.breadType,
             'ალერგიები: ' + collectedData.allergyNotes,
@@ -973,8 +1142,8 @@ async function submitOrderToApi() {
             body: JSON.stringify({
                 name: collectedData.fullName,
                 phone: collectedData.mobile,
-                zone: village ? ('სოფელი/თემი: ' + collectedData.village) : 'ქალაქი',
-                address: village ? collectedData.village : collectedData.cityAddress,
+                zone: MM_PICKUP_ONLY ? 'თვითგატანა (PICKUP)' : (village ? ('სოფელი/თემი: ' + collectedData.village) : 'ქალაქი'),
+                address: MM_PICKUP_ONLY ? 'მაღაზიიდან გატანა' : (village ? collectedData.village : collectedData.cityAddress),
                 items: cart.map(i => ({ name: i.name, qty: i.qty, price: i.price })),
                 delivery: delivery,
                 extra: extra

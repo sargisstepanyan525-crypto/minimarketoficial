@@ -52,17 +52,17 @@ a{color:var(--neon)}
 const API = "https://sgmarket-api.duckdns.org";
 const L = {
   ka: {title:"შეკვეთის სტატუსი", num:"შეკვეთის ნომერი", phone:"ტელეფონი", go:"შემოწმება", err:"შეკვეთა ვერ მოიძებნა. შეამოწმეთ ნომერი და ტელეფონი.", net:"კავშირი ვერ დამყარდა. სცადეთ მოგვიანებით.",
-    s:["მიღებულია","გზაშია","მიტანილია"], cancel:"შეკვეთა გაუქმებულია", order:"შეკვეთა", sum:"ჯამი", back:"← მაღაზიაში დაბრუნება", wait:"ველოდებით დადასტურებას"},
+    s:["მიღებულია","მზადაა გასატანად","გატანილია"], cancel:"შეკვეთა გაუქმებულია", order:"შეკვეთა", sum:"ჯამი", back:"← მაღაზიაში დაბრუნება", wait:"ველოდებით დადასტურებას"},
   ru: {title:"Статус заказа", num:"Номер заказа", phone:"Телефон", go:"Проверить", err:"Заказ не найден. Проверьте номер и телефон.", net:"Нет связи. Попробуйте позже.",
-    s:["Принят","В пути","Доставлен"], cancel:"Заказ отменён", order:"Заказ", sum:"Итого", back:"← Вернуться в магазин", wait:"Ждём подтверждения"},
+    s:["Принят","Готов к выдаче","Выдан"], cancel:"Заказ отменён", order:"Заказ", sum:"Итого", back:"← Вернуться в магазин", wait:"Ждём подтверждения"},
   en: {title:"Order status", num:"Order number", phone:"Phone", go:"Check", err:"Order not found. Check the number and phone.", net:"No connection. Try again later.",
-    s:["Accepted","On the way","Delivered"], cancel:"Order cancelled", order:"Order", sum:"Total", back:"← Back to the shop", wait:"Waiting for confirmation"},
+    s:["Accepted","Ready for pickup","Picked up"], cancel:"Order cancelled", order:"Order", sum:"Total", back:"← Back to the shop", wait:"Waiting for confirmation"},
   hy: {title:"Պատվերի կարգավիճակ", num:"Պատվերի համար", phone:"Հեռախոս", go:"Ստուգել", err:"Պատվերը չի գտնվել։", net:"Կապ չկա։",
-    s:["Ընդունված է","Ճանապարհին է","Առաքված է"], cancel:"Պատվերը չեղարկված է", order:"Պատվեր", sum:"Ընդամենը", back:"← Վերադառնալ", wait:"Սպասում ենք հաստատման"},
+    s:["Ընդունված է","Պատրաստ է վերցնելու","Վերցվել է"], cancel:"Պատվերը չեղարկված է", order:"Պատվեր", sum:"Ընդամենը", back:"← Վերադառնալ", wait:"Սպասում ենք հաստատման"},
   tr: {title:"Sipariş durumu", num:"Sipariş numarası", phone:"Telefon", go:"Kontrol et", err:"Sipariş bulunamadı.", net:"Bağlantı yok.",
-    s:["Alındı","Yolda","Teslim edildi"], cancel:"Sipariş iptal edildi", order:"Sipariş", sum:"Toplam", back:"← Mağazaya dön", wait:"Onay bekleniyor"},
+    s:["Alındı","Teslime hazır","Teslim alındı"], cancel:"Sipariş iptal edildi", order:"Sipariş", sum:"Toplam", back:"← Mağazaya dön", wait:"Onay bekleniyor"},
   zh: {title:"订单状态", num:"订单号", phone:"电话", go:"查询", err:"未找到订单。", net:"网络错误。",
-    s:["已接单","配送中","已送达"], cancel:"订单已取消", order:"订单", sum:"合计", back:"← 返回商店", wait:"等待确认"}
+    s:["已接单","可取货","已取货"], cancel:"订单已取消", order:"订单", sum:"合计", back:"← 返回商店", wait:"等待确认"}
 };
 let lang = 'ka';
 try { lang = localStorage.getItem('mm_lang') || 'ka'; } catch (e) {}
