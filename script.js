@@ -508,6 +508,7 @@ function renderProducts(products) {
                 <img src="${item.imageUrl}" alt="${displayName}" onerror="this.src='https://via.placeholder.com/180?text=Mini+Market'">
             </div>
             ${originBadge}
+            ${item.oldPrice ? `<div style="position:absolute;top:8px;left:8px;background:#ef4444;color:#fff;font-weight:800;font-size:12px;padding:3px 8px;border-radius:8px;z-index:2">🔥 -${Math.round((1 - item.price / item.oldPrice) * 100)}%</div>` : ''}
             <div class="product-title">${displayName}</div>
             ${(!item.soldout && item.stock !== null && item.stock !== undefined && item.stock <= 5) ? `<div style="color:#fbbf24;font-size:12px;font-weight:700;text-align:center;margin:2px 0">${lowStockLabel(item.stock)}</div>` : ''}
             <div class="qty-stepper">
@@ -516,7 +517,7 @@ function renderProducts(products) {
                 <button type="button" class="qty-btn" onclick="adjustQty(${i}, 1)">+</button>
             </div>
             <div class="product-footer">
-                <div class="product-price">${Number(item.price).toFixed(2)} ₾</div>
+                <div class="product-price">${item.oldPrice ? `<s style="opacity:.6;font-size:.75em;margin-right:4px">${Number(item.oldPrice).toFixed(2)}</s><span style="color:#f87171">${Number(item.price).toFixed(2)} ₾</span>` : `${Number(item.price).toFixed(2)} ₾`}</div>
                 <button type="button" class="add-to-cart-btn"${item.soldout ? ' disabled' : ''} onclick="addToCartWithQty(this, ${i}, '${safeName}', ${item.price})">
                     ${item.soldout ? soldOutLabel() : `<i class="fa-solid fa-cart-plus"></i> ${t('add_to_cart_btn')}`}
                 </button>
@@ -1097,8 +1098,12 @@ async function loadOverrides() {
             .map(p => {
                 const o = ov[p.name];
                 if (!o) return p;
+                const regular = (o.price !== null && o.price !== undefined) ? Number(o.price) : p.price;
+                const onSale = o.sale && Number(o.sale) > 0 && Number(o.sale) < regular;
                 return Object.assign({}, p, {
-                    price: (o.price !== null && o.price !== undefined) ? Number(o.price) : p.price,
+                    price: onSale ? Number(o.sale) : regular,
+                    oldPrice: onSale ? regular : null,
+                    saleUntil: onSale ? (o.sale_until || '') : '',
                     stock: hasStock(o.stock) ? Number(o.stock) : null,
                     soldout: !!o.soldout || (hasStock(o.stock) && Number(o.stock) <= 0)
                 });
@@ -1109,7 +1114,9 @@ async function loadOverrides() {
             if (known.has(a.name)) return;
             allProducts.unshift({
                 name: a.name,
-                price: Number(a.price),
+                price: (a.sale && Number(a.sale) < Number(a.price)) ? Number(a.sale) : Number(a.price),
+                oldPrice: (a.sale && Number(a.sale) < Number(a.price)) ? Number(a.price) : null,
+                saleUntil: a.sale_until || '',
                 imageUrl: a.image ? (a.image.charAt(0) === '/' ? MM_API + a.image : a.image) : 'https://via.placeholder.com/180?text=Mini+Market',
                 stock: hasStock(a.stock) ? Number(a.stock) : null,
                 soldout: !!a.soldout || (hasStock(a.stock) && Number(a.stock) <= 0)
