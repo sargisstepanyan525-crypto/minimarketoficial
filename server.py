@@ -33,8 +33,18 @@ GEMINI_KEY = ENV.get("GEMINI_KEY", "")
 GEMINI_API = ENV.get("GEMINI_API", "https://generativelanguage.googleapis.com").rstrip("/")
 GEMINI_MODELS = [m.strip() for m in ENV.get("GEMINI_MODELS", "gemini-3.5-flash-lite,gemini-3.5-flash").split(",") if m.strip()]
 AI_DAILY = int(ENV.get("AI_DAILY", "700"))
+# WhatsApp Business Cloud API (платно, нужна регистрация в Meta). Всё берётся из .env.
+WA_TOKEN = ENV.get("WA_TOKEN", "")
+WA_PHONE_ID = ENV.get("WA_PHONE_ID", "")
+WA_TEMPLATE = ENV.get("WA_TEMPLATE", "mm_promo")
+WA_LANG = ENV.get("WA_LANG", "ru")
+WA_API = ENV.get("WA_API", "https://graph.facebook.com/v21.0").rstrip("/")
+WA_TIMES = [t.strip() for t in ENV.get("WA_TIMES", "10:00,14:00,18:00").split(",") if re.match(r"^\d{1,2}:\d\d$", t.strip())]
+WA_AUTO = ENV.get("WA_AUTO", "1") != "0"
 DB_PATH = os.path.join(BASE, "data.db")
 PICKUP_ONLY = ENV.get("PICKUP_ONLY", "1") != "0"
+WA_CHANNEL = ENV.get("WA_CHANNEL", "").strip()
+AUTO_HOURS = [int(x) for x in re.findall(r"\d+", ENV.get("AUTO_HOURS", "9,13,18")) if int(x) < 24]
 if PICKUP_ONLY:
     STATUSES = {"new": "🆕 Новый", "accepted": "✅ Принят", "onway": "🛍 Готов к выдаче", "done": "✔️ Выдан", "cancel": "❌ Отменён"}
 else:
@@ -435,6 +445,73 @@ def broadcast_job(kind, builder, only_chat=None):
     return sent, failed
 
 
+def wa_ready():
+    return bool(WA_TOKEN and WA_PHONE_ID)
+
+
+def wa_send(phone, text):
+    """Шаблонное сообщение через WhatsApp Cloud API. Возвращает (ok, auth_error)."""
+    body = {"messaging_product": "whatsapp", "to": "995" + phone, "type": "template",
+            "template": {"name": WA_TEMPLATE, "language": {"code": WA_LANG},
+                         "components": [{"type": "body", "parameters": [{"type": "text", "text": text}]}]}}
+    req = urllib.request.Request("%s/%s/messages" % (WA_API, WA_PHONE_ID), json.dumps(body).encode(),
+                                 {"Content-Type": "application/json", "Authorization": "Bearer " + WA_TOKEN})
+    try:
+        urllib.request.urlopen(req, timeout=15).read()
+        return True, False
+    except urllib.error.HTTPError as e:
+        print("whatsapp error", e.code, e.read()[:300], flush=True)
+        return False, e.code in (401, 403)
+    except Exception as e:
+        print("whatsapp error", e, flush=True)
+        return False, False
+
+
+def wa_line(text):
+    """Переменная шаблона: без переводов строк и длинных пробелов, до 900 символов."""
+    return re.sub(r"\s*\n\s*", " • ", str(text)).replace("\t", " ").replace("    ", " ")[:900]
+
+
+def sales_digest():
+    rows = [x for x in sellable_products() if x.get("old") and not x["out"]][:8]
+    if not rows:
+        return ""
+    return "🔥 MINI MARKET: " + "; ".join("%s %.2f ₾ (было %.2f)" % (x["name"], x["price"], x["old"]) for x in rows)
+
+
+def wa_broadcast_job(kind, text):
+    rows = q("SELECT phone FROM subscribers WHERE active=1")
+    sent = failed = 0
+    for r in rows:
+        ok, auth = wa_send(r["phone"], wa_line(text))
+        if ok:
+            sent += 1
+        else:
+            failed += 1
+            if auth:
+                break
+        time.sleep(0.3)
+    q("INSERT INTO broadcasts(created,kind,text,sent,failed) VALUES(?,?,?,?,?)", (int(time.time()), "wa-" + kind, text[:1000], sent, failed), commit=True)
+    print("whatsapp broadcast", kind, sent, failed, flush=True)
+
+
+def wa_scheduler():
+    last = ""
+    while True:
+        time.sleep(30)
+        try:
+            now = time.gmtime(time.time() + 4 * 3600)
+            key = time.strftime("%Y-%m-%d %H:%M", now)
+            hm = "%d:%02d" % (now.tm_hour, now.tm_min)
+            if key != last and hm in [("%d:%02d" % tuple(int(x) for x in t.split(":"))) for t in WA_TIMES]:
+                last = key
+                text = sales_digest()
+                if text and wa_ready() and WA_AUTO:
+                    wa_broadcast_job("auto", text)
+        except Exception as e:
+            print("wa scheduler:", e, flush=True)
+
+
 def start_broadcast(kind, builder, preview=False):
     if preview:
         if not TG_CHAT:
@@ -478,6 +555,26 @@ def handle_customer_message(msg):
             return
     if text.startswith("/start"):
         tg("sendMessage", {"chat_id": chat, "text": stext("ka", "hello") + "\n" + stext("ru", "hello")})
+
+
+def auto_broadcast_loop():
+    """3 раза в день (AUTO_HOURS, время Тбилиси) шлёт подписчикам список акций, если они есть."""
+    while True:
+        try:
+            now = time.gmtime(time.time() + 4 * 3600)
+            if now.tm_hour in AUTO_HOURS:
+                recent = q("SELECT COUNT(*) AS n FROM broadcasts WHERE kind='auto' AND created>?", (int(time.time()) - 3000,), one=True)["n"]
+                if not recent:
+                    rows = [x for x in sellable_products() if x.get("old") and not x["out"]][:10]
+                    if rows:
+                        lines = "\n".join("• %s — %.2f ₾ (%.2f)" % (x["name"], x["price"], x["old"]) for x in rows)
+                        heads = {"ka": "🔥 აქციები MINI MARKET-ში:\n", "ru": "🔥 Акции в MINI MARKET:\n", "en": "🔥 Deals at MINI MARKET:\n"}
+                        broadcast_job("auto", lambda lang: heads.get(lang, heads["en"]) + lines + stext(lang, "foot") % SITE)
+                    else:
+                        q("INSERT INTO broadcasts(created,kind,text,sent,failed) VALUES(?,?,?,0,0)", (int(time.time()), "auto", "(нет акций)"), commit=True)
+        except Exception as e:
+            print("auto broadcast:", e, flush=True)
+        time.sleep(60)
 
 
 def poll_telegram():
@@ -656,6 +753,11 @@ class H(BaseHTTPRequestHandler):
                      "sale": a["sale"] if sale_active(a["sale"], a["sale_until"]) else None,
                      "sale_until": until_to_date(a["sale_until"]) if sale_active(a["sale"], a["sale_until"]) else ""} for a in added_rows()]
             return self.send(200, {"items": mine + items})
+        if p == "/api/admin/wa":
+            if not self.admin():
+                return self.send(401, {"error": "auth"})
+            return self.send(200, {"ready": wa_ready(), "auto": WA_AUTO, "times": WA_TIMES, "digest": sales_digest(),
+                                   "subs": q("SELECT COUNT(*) AS n FROM subscribers WHERE active=1", one=True)["n"]})
         if p == "/api/admin/subscribers":
             if not self.admin():
                 return self.send(401, {"error": "auth"})
@@ -732,7 +834,7 @@ class H(BaseHTTPRequestHandler):
                   (phone, clean(d.get("name"), 60), lang, token, int(time.time())), commit=True)
             u = bot_username()
             return self.send(200, {"ok": True, "tg_link": ("https://t.me/%s?start=%s" % (u, token)) if u else "",
-                                   "connected": bool(old and old["tg_chat"] and old["active"])})
+                                   "connected": bool(old and old["tg_chat"] and old["active"]), "wa_channel": WA_CHANNEL})
         if p == "/api/chat":
             if not GEMINI_KEY:
                 return self.send(503, {"ok": False})
@@ -758,6 +860,16 @@ class H(BaseHTTPRequestHandler):
         if p == "/api/admin/subscriber/delete":
             q("DELETE FROM subscribers WHERE phone=?", (clean(d.get("phone"), 20),), commit=True)
             return self.send(200, {"ok": True})
+        if p == "/api/admin/wa_send":
+            if not wa_ready():
+                return self.send(400, {"error": "WhatsApp API ещё не подключён (нет WA_TOKEN / WA_PHONE_ID в .env)"})
+            if limited("admin", "wa", 6, 3600):
+                return self.send(429, {"error": "Слишком много рассылок за час"})
+            text = sales_digest() if d.get("auto") == "sales" else clean(d.get("text"), 800)
+            if not text or len(text) < 3:
+                return self.send(400, {"error": "Нечего отправлять (нет акций или пустой текст)"})
+            threading.Thread(target=wa_broadcast_job, args=("manual", text), daemon=True).start()
+            return self.send(200, {"ok": True, "queued": q("SELECT COUNT(*) AS n FROM subscribers WHERE active=1", one=True)["n"]})
         if p == "/api/admin/broadcast":
             if limited("admin", "bc", 12, 3600):
                 return self.send(429, {"error": "Слишком много рассылок за час"})
@@ -866,5 +978,7 @@ if __name__ == "__main__":
         print("ВНИМАНИЕ: ADMIN_PASS не задан в .env — вход в панель закрыт")
     if TG_TOKEN:
         threading.Thread(target=poll_telegram, daemon=True).start()
+        threading.Thread(target=auto_broadcast_loop, daemon=True).start()
+    threading.Thread(target=wa_scheduler, daemon=True).start()
     print("MINI MARKET API on port", PORT)
     ThreadingHTTPServer(("127.0.0.1", PORT), H).serve_forever()
