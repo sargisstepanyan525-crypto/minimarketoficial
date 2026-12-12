@@ -1143,6 +1143,55 @@ function faqAppend(text, sender) {
     box.scrollTop = box.scrollHeight;
 }
 
+const FAQ_HISTORY = [];
+
+// Живой ИИ-консультант на сервере магазина (бесплатный Google Gemini).
+// Если сервер недоступен или лимит исчерпан - используется обычный умный ответ по ключевым словам.
+async function askAI(text) {
+    if (!MM_API) return null;
+    try {
+        const ctl = new AbortController();
+        const timer = setTimeout(() => ctl.abort(), 22000);
+        const res = await fetch(MM_API + '/api/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message: text, history: FAQ_HISTORY.slice(-6), lang: currentLang }),
+            signal: ctl.signal
+        });
+        clearTimeout(timer);
+        if (!res.ok) return null;
+        const data = await res.json();
+        return data && data.ok ? data : null;
+    } catch (e) {
+        return null;
+    }
+}
+
+function faqProductCards(list) {
+    const box = document.getElementById('faq-messages');
+    if (!box || !list || !list.length) return;
+    list.forEach(p => {
+        const row = document.createElement('div');
+        row.className = 'chat-bubble bot';
+        row.style.cssText = 'display:flex;align-items:center;gap:10px;justify-content:space-between';
+        const label = document.createElement('span');
+        label.textContent = getProductDisplayName(p.name) + ' — ' + Number(p.price).toFixed(2) + ' ₾';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'chat-choice-btn';
+        btn.textContent = '+ 🛒';
+        btn.addEventListener('click', () => {
+            addToCart(p.name, Number(p.price), 1);
+            btn.textContent = '✓';
+            btn.disabled = true;
+        });
+        row.appendChild(label);
+        row.appendChild(btn);
+        box.appendChild(row);
+    });
+    box.scrollTop = box.scrollHeight;
+}
+
 function faqTypingThenReply(userText) {
     const box = document.getElementById('faq-messages');
     if (!box) return;
@@ -1152,10 +1201,23 @@ function faqTypingThenReply(userText) {
     box.appendChild(typing);
     box.scrollTop = box.scrollHeight;
 
-    setTimeout(() => {
+    const fallback = () => {
         typing.remove();
         faqAppend(getSmartReply(userText), 'bot');
-    }, 550 + Math.random() * 450);
+    };
+
+    if (!MM_API) {
+        setTimeout(fallback, 550 + Math.random() * 450);
+        return;
+    }
+    askAI(userText).then(res => {
+        if (!res) { fallback(); return; }
+        typing.remove();
+        faqAppend(res.reply, 'bot');
+        faqProductCards(res.products);
+        FAQ_HISTORY.push({ role: 'user', text: userText }, { role: 'bot', text: res.reply });
+        if (FAQ_HISTORY.length > 12) FAQ_HISTORY.splice(0, FAQ_HISTORY.length - 12);
+    });
 }
 
 // Keyword lists cover all 4 site languages at once, so the assistant recognizes
