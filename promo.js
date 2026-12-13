@@ -147,7 +147,10 @@
         var d3 = document.createElement('span'); d3.className = 'phone-divider'; d3.textContent = '|';
         var a3 = document.createElement('a'); a3.id = 'loy-link'; a3.href = '#'; a3.className = 'phone-link version-switch';
         a3.onclick = function (e) { e.preventDefault(); openLoy(); };
-        hp.appendChild(d3); hp.appendChild(a3); refresh();
+        hp.appendChild(d3); hp.appendChild(a3);
+        var d4 = document.createElement('span'); d4.className = 'phone-divider'; d4.textContent = '|';
+        var a4 = document.createElement('a'); a4.id = 'tt-link'; a4.href = 'https://www.tiktok.com/@minimarketakhaltsikhe'; a4.target = '_blank'; a4.rel = 'noopener'; a4.className = 'phone-link version-switch'; a4.textContent = '🎵 TikTok';
+        hp.appendChild(d4); hp.appendChild(a4); refresh();
     }
     function refresh() { var a = document.getElementById('sub-link'); if (a) a.textContent = '🔔 ' + L().btn; var b = document.getElementById('bank-link'); if (b) b.textContent = '💳 ' + L().bank; var c = document.getElementById('loy-link'); if (c) c.textContent = '⭐ ' + LL()[0]; }
     /* Летом (апрель-октябрь) магазин работает до 18:00, зимой до 17:00: в тексте сайта стоит зимнее время, летом подменяем */
