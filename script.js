@@ -1061,11 +1061,19 @@ function soldOutLabel() {
 async function loadOverrides() {
     if (!MM_API) return;
     try {
-        const ctl = new AbortController();
-        const timer = setTimeout(() => ctl.abort(), 4000);
-        const res = await fetch(MM_API + '/api/overrides', { signal: ctl.signal });
-        clearTimeout(timer);
-        const data = await res.json();
+        // Если сервер недоступен, показываем последние сохранённые данные (добавленные товары не пропадают)
+        let data = null;
+        try {
+            const ctl = new AbortController();
+            const timer = setTimeout(() => ctl.abort(), 4000);
+            const res = await fetch(MM_API + '/api/overrides', { signal: ctl.signal });
+            clearTimeout(timer);
+            data = await res.json();
+            if (data && data.items) { try { localStorage.setItem('mm_ovr', JSON.stringify(data)); } catch (e2) { } }
+        } catch (e1) {
+            try { data = JSON.parse(localStorage.getItem('mm_ovr') || 'null'); } catch (e3) { data = null; }
+        }
+        if (!data) return;
         const ov = data.items || {};
         const hasStock = v => v !== null && v !== undefined;
         allProducts = allProducts
