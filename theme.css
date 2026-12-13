@@ -31,3 +31,11 @@
 .intl-foot{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;margin-top:14px;padding-top:10px;border-top:1px solid #f5b82e55;font-weight:800;color:#f5b82e;font-size:14px}
 .poster-card{display:block;margin-top:14px;border-radius:20px;overflow:hidden;border:2px solid #f5b82e;background:#0a1240}
 .poster-card img{display:block;width:100%;height:auto}
+
+/* светлая тема: читаемый поиск и сортировка */
+html:not([data-theme="dark"]) .search-bar-wrapper,
+html:not([data-theme="dark"]) .sort-select{background:#ffffff!important;border:1.5px solid #c9d0ee!important;color:#0a1240!important}
+html:not([data-theme="dark"]) #search-input{color:#0a1240!important;background:transparent!important}
+html:not([data-theme="dark"]) #search-input::placeholder{color:#5b6591!important}
+html:not([data-theme="dark"]) .sort-select{-webkit-text-fill-color:#0a1240}
+html:not([data-theme="dark"]) .search-bar-wrapper i{color:#d4202a!important}

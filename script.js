@@ -437,27 +437,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // 8. Material-style ripple feedback on every primary button
     attachRippleEffect('.add-to-cart-btn, .cart-btn, .confirm-order-btn, .chat-choice-btn, .qty-btn, .lang-btn, .faq-fab, .send-btn, .chat-select-confirm, .theme-toggle-btn, .back-to-top-btn');
 
-    // 9. Dark mode toggle
-    const themeBtn = document.getElementById('theme-toggle-btn');
-    if (themeBtn) {
-        const icon = themeBtn.querySelector('i');
-        const syncIcon = () => {
-            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-            if (icon) icon.className = isDark ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
-        };
-        syncIcon();
-        themeBtn.addEventListener('click', () => {
-            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-            if (isDark) {
-                document.documentElement.removeAttribute('data-theme');
-                localStorage.setItem('mm_theme', 'light');
-            } else {
-                document.documentElement.setAttribute('data-theme', 'dark');
-                localStorage.setItem('mm_theme', 'dark');
-            }
-            syncIcon();
-        });
-    }
+    // 9. Dark mode toggle: handled by initThemeToggle() (a second handler here made the button toggle twice = do nothing)
 });
 
 function attachRippleEffect(selector) {
