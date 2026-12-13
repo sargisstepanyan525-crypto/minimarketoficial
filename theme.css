@@ -39,3 +39,16 @@ html:not([data-theme="dark"]) #search-input{color:#0a1240!important;background:t
 html:not([data-theme="dark"]) #search-input::placeholder{color:#5b6591!important}
 html:not([data-theme="dark"]) .sort-select{-webkit-text-fill-color:#0a1240}
 html:not([data-theme="dark"]) .search-bar-wrapper i{color:#d4202a!important}
+
+/* ===== Nare AI: аватар ===== */
+.faq-fab,.faq-fab.open{width:64px!important;height:64px!important;border-radius:50%!important;padding:0!important;border:2px solid #f5b82e!important;background:#0a1240!important;box-shadow:0 0 0 0 rgba(245,184,46,.6),0 8px 22px rgba(10,18,64,.6)!important;overflow:visible!important;animation:nareGlow 2.6s ease-in-out infinite}
+.faq-fab.open{transform:none!important}
+.faq-fab .nare-fab-img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;animation:nareBreath 4s ease-in-out infinite}
+.faq-fab-pulse{border-radius:50%!important;border-color:#f5b82e!important}
+@keyframes nareBreath{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+@keyframes nareGlow{0%{box-shadow:0 0 0 0 rgba(245,184,46,.55),0 8px 22px rgba(10,18,64,.6)}70%{box-shadow:0 0 0 14px rgba(245,184,46,0),0 8px 22px rgba(10,18,64,.6)}100%{box-shadow:0 0 0 0 rgba(245,184,46,0),0 8px 22px rgba(10,18,64,.6)}}
+.faq-panel-icon.nare-head{width:44px;height:44px;border-radius:50%;overflow:hidden;border:2px solid #f5b82e;background:#0a1240;padding:0;display:flex}
+.faq-panel-icon.nare-head img{width:100%;height:100%;object-fit:cover;animation:nareBreath 4s ease-in-out infinite}
+.chat-bubble.bot,.faq-messages .bot,.faq-msg.bot{position:relative}
+.chat-bubble.bot::before{content:"";float:left;width:28px;height:28px;margin:0 8px 2px -2px;border-radius:50%;background:url(nare.jpg) center/cover;border:1.5px solid #f5b82e}
+@media (prefers-reduced-motion:reduce){.faq-fab,.faq-fab .nare-fab-img,.faq-panel-icon.nare-head img{animation:none!important}}
