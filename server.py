@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """MINI MARKET backend: заказы -> Telegram + база, панель администратора, цены и наличие.
 Только стандартная библиотека Python 3 (ничего устанавливать не нужно)."""
-import hashlib, hmac, html, json, os, re, secrets, sqlite3, threading, time, urllib.error, urllib.parse, urllib.request
+import hashlib, hmac, html, json, os, random, re, secrets, sqlite3, threading, time, urllib.error, urllib.parse, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -81,6 +81,10 @@ for _t in ("overrides", "added"):
 db.execute("""CREATE TABLE IF NOT EXISTS subscribers(
   phone TEXT PRIMARY KEY, name TEXT DEFAULT '', lang TEXT DEFAULT 'ka', token TEXT, tg_chat INTEGER,
   active INTEGER DEFAULT 1, created INTEGER)""")
+db.execute("""CREATE TABLE IF NOT EXISTS visits(
+  id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER, vid TEXT, path TEXT, ref TEXT, lang TEXT, dev TEXT, w INTEGER, iph TEXT)""")
+db.execute("CREATE INDEX IF NOT EXISTS visits_ts ON visits(ts)")
+db.execute("""CREATE TABLE IF NOT EXISTS vlink(vid TEXT PRIMARY KEY, phone TEXT, name TEXT, ts INTEGER)""")
 db.execute("""CREATE TABLE IF NOT EXISTS broadcasts(
   id INTEGER PRIMARY KEY AUTOINCREMENT, created INTEGER, kind TEXT, text TEXT, sent INTEGER DEFAULT 0, failed INTEGER DEFAULT 0)""")
 db.execute("""CREATE TABLE IF NOT EXISTS added(
@@ -454,6 +458,81 @@ def bot_username():
     return _bot["u"] or ""
 
 
+def valid_vid(v):
+    v = str(v or "")
+    return v if re.match(r"^[a-z0-9]{8,32}$", v) else ""
+
+
+def link_visitor(vid, phone, name):
+    vid = valid_vid(vid)
+    if vid and phone:
+        q("INSERT INTO vlink(vid,phone,name,ts) VALUES(?,?,?,?) ON CONFLICT(vid) DO UPDATE SET phone=excluded.phone,name=excluded.name,ts=excluded.ts",
+          (vid, phone[:20], (name or "")[:60], int(time.time())), commit=True)
+
+
+def device_of(ua):
+    ua = ua or ""
+    if re.search(r"iPhone|iPad|iPod", ua):
+        return "iPhone/iPad"
+    if "Android" in ua:
+        return "Android"
+    if re.search(r"Windows|Macintosh|X11|Linux", ua):
+        return "Компьютер"
+    return "Другое"
+
+
+def stats_data():
+    now = int(time.time())
+    off = 4 * 3600
+    day = lambda t: (t + off) // 86400
+    today = day(now)
+    rows = q("SELECT ts,vid,path,ref,lang,dev FROM visits WHERE ts>? ORDER BY ts", (now - 30 * 86400,))
+    first = {r["vid"]: r["ts"] for r in q("SELECT vid, MIN(ts) AS ts FROM visits GROUP BY vid")}
+
+    def period(days):
+        lo = (today - days + 1) * 86400 - off
+        sub = [r for r in rows if r["ts"] >= lo]
+        vids = {r["vid"] for r in sub}
+        new = sum(1 for v in vids if first.get(v, 0) >= lo)
+        return {"visits": len(sub), "uniq": len(vids), "new": new, "back": len(vids) - new}
+    perday = []
+    for i in range(13, -1, -1):
+        d = today - i
+        lo, hi = d * 86400 - off, (d + 1) * 86400 - off
+        sub = [r for r in rows if lo <= r["ts"] < hi]
+        perday.append({"d": time.strftime("%d.%m", time.gmtime(lo + off)), "visits": len(sub), "uniq": len({r["vid"] for r in sub})})
+    hours = [0] * 24
+    lo = today * 86400 - off
+    for r in rows:
+        if r["ts"] >= lo:
+            hours[((r["ts"] + off) // 3600) % 24] += 1
+    wk = [r for r in rows if r["ts"] >= (today - 6) * 86400 - off]
+
+    def top(key, n=8):
+        c = {}
+        for r in wk:
+            k = r[key] or ("прямой заход" if key == "ref" else "—")
+            c.setdefault(k, set()).add(r["vid"])
+        return sorted(([k, len(v)] for k, v in c.items()), key=lambda x: -x[1])[:n]
+    last = {}
+    for r in rows:
+        v = last.setdefault(r["vid"], {"vid": r["vid"], "first": r["ts"], "last": r["ts"], "n": 0, "dev": r["dev"], "lang": r["lang"], "ref": r["ref"]})
+        v["last"] = r["ts"]
+        v["n"] += 1
+    recent = sorted(last.values(), key=lambda x: -x["last"])[:30]
+    links = {r["vid"]: r for r in q("SELECT vid,phone,name FROM vlink")}
+    for v in recent:
+        l = links.get(v["vid"])
+        v["phone"] = l["phone"] if l else ""
+        v["name"] = l["name"] if l else ""
+        v["id"] = v["vid"][:6]
+        del v["vid"]
+    online = len({r["vid"] for r in rows if r["ts"] >= now - 300})
+    return {"online": online, "today": period(1), "week": period(7), "month": period(30), "perday": perday, "hours": hours,
+            "devices": top("dev"), "langs": top("lang"), "refs": top("ref"), "recent": recent,
+            "known": sum(1 for v in {r["vid"] for r in rows} if v in links)}
+
+
 def broadcast_job(kind, builder, only_chat=None):
     """builder(lang) -> текст. Отправляет подтверждённым подписчикам (или только владельцу при пробной отправке)."""
     if only_chat:
@@ -798,6 +877,10 @@ class H(BaseHTTPRequestHandler):
                 return self.send(401, {"error": "auth"})
             rows = q("SELECT phone,points,visits,spent,updated FROM loyalty ORDER BY points DESC LIMIT 200")
             return self.send(200, {"list": rows, "per": LOY_PER, "reward_points": REWARD_POINTS, "reward_value": REWARD_VALUE})
+        if p == "/api/admin/stats":
+            if not self.admin():
+                return self.send(401, {"error": "auth"})
+            return self.send(200, stats_data())
         if p == "/api/admin/subscribers":
             if not self.admin():
                 return self.send(401, {"error": "auth"})
@@ -815,6 +898,20 @@ class H(BaseHTTPRequestHandler):
             d = self.body(600000 if p == "/api/admin/upload" else 40000)
         except Exception:
             return self.send(400, {"error": "bad json"})
+        if p == "/api/hit":
+            if limited(ip, "hit", 200, 600):
+                return self.send(200, {"ok": True})
+            ua = self.headers.get("User-Agent", "")
+            vid = valid_vid(d.get("vid"))
+            if not vid or re.search(r"bot|crawl|spider|slurp|curl|python|wget|headless|preview", ua, re.I):
+                return self.send(200, {"ok": True})
+            iph = hashlib.sha256(("%s|%s|%d" % (ip, SECRET, (int(time.time()) + 14400) // 86400)).encode()).hexdigest()[:8]
+            q("INSERT INTO visits(ts,vid,path,ref,lang,dev,w,iph) VALUES(?,?,?,?,?,?,?,?)",
+              (int(time.time()), vid, clean(d.get("path"), 60), clean(d.get("ref"), 80), clean(d.get("lang"), 5), device_of(ua),
+               int(d.get("w") or 0) if str(d.get("w") or 0).isdigit() else 0, iph), commit=True)
+            if random.random() < 0.01:
+                q("DELETE FROM visits WHERE ts<?", (int(time.time()) - 90 * 86400,), commit=True)
+            return self.send(200, {"ok": True})
         if p == "/api/order":
             if limited(ip, "order", 5, 600):
                 return self.send(429, {"error": "too many"})
@@ -849,6 +946,7 @@ class H(BaseHTTPRequestHandler):
                clean(d.get("address"), 300), json.dumps(items, ensure_ascii=False), subtotal, delivery,
                round(subtotal + delivery, 2), extra, "; ".join(flags)[:600]), commit=True)
             oid = q("SELECT last_insert_rowid() AS i", one=True)["i"]
+            link_visitor(d.get("vid"), clean(d.get("phone"), 20), clean(d.get("name"), 60))
             low = adjust_stock(items, -1)
             threading.Thread(target=push_order, args=(oid,), daemon=True).start()
             if low:
@@ -902,6 +1000,7 @@ class H(BaseHTTPRequestHandler):
                 return self.send(400, {"ok": False, "error": "consent"})
             lang = clean(d.get("lang"), 3)
             lang = lang if lang in SUB_TEXT else "ka"
+            link_visitor(d.get("vid"), phone, clean(d.get("name"), 60))
             old = q("SELECT token,tg_chat,active FROM subscribers WHERE phone=?", (phone,), one=True)
             token = old["token"] if old and old["token"] else secrets.token_hex(10)
             if old:

@@ -43,7 +43,7 @@
             if (!/^5\d{8}$/.test(d)) { er.textContent = t.bad; return; }
             if (!cb.checked) { er.textContent = t.need; return; }
             go.disabled = true;
-            fetch(api + '/api/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: d, name: nm.value, lang: lang(), consent: true }) })
+            fetch(api + '/api/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: d, name: nm.value, lang: lang(), consent: true, vid: (window.mmVid ? window.mmVid() : '') }) })
                 .then(function (r) { return r.json(); })
                 .then(function (j) {
                     go.disabled = false;

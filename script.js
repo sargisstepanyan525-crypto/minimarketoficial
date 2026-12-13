@@ -1119,7 +1119,8 @@ async function submitOrderToApi() {
                 address: MM_PICKUP_ONLY ? 'მაღაზიიდან გატანა' : (village ? collectedData.village : collectedData.cityAddress),
                 items: cart.map(i => ({ name: i.name, qty: i.qty, price: i.price })),
                 delivery: delivery,
-                extra: extra
+                extra: extra,
+                vid: (window.mmVid ? window.mmVid() : '')
             })
         });
         const result = await res.json();
