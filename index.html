@@ -29,7 +29,7 @@
     gtag('config', 'G-XNJV1GVPQS');
 </script>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0b1224">
+<meta name="theme-color" content="#0a1240">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mini Market">
@@ -307,14 +307,14 @@
     var lang = 'ka'; try { lang = localStorage.getItem('mm_lang') || 'ka'; } catch (x) {}
     var b = document.createElement('button');
     b.type = 'button'; b.textContent = '📲 ' + (T[lang] || T.en);
-    b.style.cssText = 'position:fixed;left:12px;bottom:84px;z-index:9998;padding:10px 14px;border:0;border-radius:99px;background:#22d3ee;color:#052029;font-weight:700;font-size:14px;box-shadow:0 4px 16px rgba(0,0,0,.35)';
+    b.style.cssText = 'position:fixed;left:12px;bottom:84px;z-index:9998;padding:10px 14px;border:0;border-radius:99px;background:#f5b82e;color:#2a1a00;font-weight:700;font-size:14px;box-shadow:0 4px 16px rgba(0,0,0,.35)';
     b.onclick = function () { deferred.prompt(); deferred.userChoice.finally(function () { b.remove(); }); };
     var c = document.createElement('span');
     c.textContent = '×'; c.style.cssText = 'margin-left:10px;opacity:.7;padding:0 4px';
     c.onclick = function (ev) { ev.stopPropagation(); try { localStorage.setItem('mm_install_hide', '1'); } catch (x) {} b.remove(); };
     b.appendChild(c); document.body.appendChild(b);
   });
-  window.addEventListener('appinstalled', function () { var x = document.querySelector('button[style*="22d3ee"]'); if (x) x.remove(); });
+  window.addEventListener('appinstalled', function () { var x = document.querySelector('button[style*="f5b82e"]'); if (x) x.remove(); });
 })();
 </script>
 </body>
