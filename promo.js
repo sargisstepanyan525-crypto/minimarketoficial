@@ -32,7 +32,7 @@
         var sp = document.createElement('span'); sp.textContent = t.consent; lb.appendChild(cb); lb.appendChild(sp); box.appendChild(lb);
         var er = document.createElement('div'); er.style.cssText = 'color:#fbbf24;font-size:14px;margin-top:8px;min-height:18px'; box.appendChild(er);
         var go = document.createElement('button'); go.type = 'button'; go.textContent = t.go;
-        go.style.cssText = 'width:100%;padding:12px;border:0;border-radius:12px;background:#22d3ee;color:#04212a;font-weight:800;font-size:16px;margin-top:6px';
+        go.style.cssText = 'width:100%;padding:12px;border:0;border-radius:12px;background:#f5b82e;color:#2a1a00;font-weight:800;font-size:16px;margin-top:6px';
         box.appendChild(go);
         var cl = document.createElement('button'); cl.type = 'button'; cl.textContent = t.close; cl.onclick = close;
         cl.style.cssText = 'width:100%;padding:10px;border:0;border-radius:12px;background:#1f2c52;color:#eef3ff;margin-top:8px'; box.appendChild(cl);
@@ -78,7 +78,7 @@
             var n = document.createElement('div'); n.textContent = b[0]; n.style.cssText = 'font-size:13px;color:#93a3c7';
             var i = document.createElement('div'); i.textContent = b[1]; i.style.cssText = 'font-weight:800;font-size:16px;letter-spacing:.5px;word-break:break-all';
             var c = document.createElement('button'); c.type = 'button'; c.textContent = '📋 copy';
-            c.style.cssText = 'margin-top:6px;padding:6px 12px;border:0;border-radius:8px;background:#22d3ee;color:#04212a;font-weight:700';
+            c.style.cssText = 'margin-top:6px;padding:6px 12px;border:0;border-radius:8px;background:#f5b82e;color:#2a1a00;font-weight:700';
             c.onclick = function () { try { navigator.clipboard.writeText(b[1]); c.textContent = '✅'; } catch (e) { } };
             d.appendChild(n); d.appendChild(i); d.appendChild(c); box.appendChild(d);
         });
@@ -150,6 +150,13 @@
         hp.appendChild(d3); hp.appendChild(a3); refresh();
     }
     function refresh() { var a = document.getElementById('sub-link'); if (a) a.textContent = '🔔 ' + L().btn; var b = document.getElementById('bank-link'); if (b) b.textContent = '💳 ' + L().bank; var c = document.getElementById('loy-link'); if (c) c.textContent = '⭐ ' + LL()[0]; }
+    /* Летом (апрель-октябрь) магазин работает до 18:00, зимой до 17:00: в тексте сайта стоит зимнее время, летом подменяем */
+    function summerHours() {
+        var m = new Date().getMonth() + 1; if (m < 4 || m > 10) return;
+        var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), n, re = /(10:00\s*(?:[-–—]|to|-დან|-ից|-dan|до|至)\s*)17:00/g;
+        while ((n = w.nextNode())) { if (n.nodeValue.indexOf('17:00') > -1) n.nodeValue = n.nodeValue.replace(re, '$118:00'); }
+    }
+    setInterval(summerHours, 1500);
     document.addEventListener('DOMContentLoaded', addLink);
     if (document.readyState !== 'loading') addLink();
     setInterval(refresh, 1500);

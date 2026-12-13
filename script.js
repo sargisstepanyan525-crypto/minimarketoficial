@@ -24,9 +24,9 @@ const PICKUP_TEXTS = {
   "ask_delivery_time_next_day": "ღამის საათებია, ამიტომ შეკვეთა მზად იქნება ხვალ. რომელ დროს გირჩევნიათ გატანა?",
   "ask_payment": "გადახდას როგორ გეგმავთ: ნაღდი ანგარიშსწორებით მაღაზიაში თუ საბანკო გადარიცხვით?",
   "ask_change": "თუ ნაღდი ანგარიშსწორებაა, ხურდა მოგიმზადოთ? (რა თანხიდან)",
-  "outside_hours_notice": "🌙 ამჟამად არასამუშაო საათია (10:00 - 18:00), მაგრამ შეკვეთის გაფორმება მაინც შეგიძლიათ! შეკვეთა მზად იქნება ხვალ, თქვენს მიერ არჩეულ დროს.",
+  "outside_hours_notice": "🌙 ამჟამად არასამუშაო საათია (10:00 - 17:00), მაგრამ შეკვეთის გაფორმება მაინც შეგიძლიათ! შეკვეთა მზად იქნება ხვალ, თქვენს მიერ არჩეულ დროს.",
   "faq_greeting": "გამარჯობა! 👋 მე ვარ Nare AI. შემიძლია გიპასუხოთ მუშაობის საათებზე, თვითგატანაზე, გადახდაზე და სხვა კითხვებზე. რით დაგეხმაროთ?",
-  "faq_ans_delivery": "ამჟამად მიწოდება არ გვაქვს — შეკვეთას აფორმებთ საიტზე და თავად იღებთ მაღაზიიდან: ახალციხე, იაძის ქ. #2ი, ყოველდღე 10:00-18:00. თვითგატანა უფასოა.",
+  "faq_ans_delivery": "ამჟამად მიწოდება არ გვაქვს — შეკვეთას აფორმებთ საიტზე და თავად იღებთ მაღაზიიდან: ახალციხე, იაძის ქ. #2ი, ყოველდღე 10:00-17:00. თვითგატანა უფასოა.",
   "faq_ans_free_delivery": "თვითგატანა სრულიად უფასოა — შეკვეთას უბრალოდ მაღაზიაში იღებთ.",
   "faq_ans_villages": "სოფლებში მიწოდება ამჟამად არ არის. შეკვეთა გააფორმეთ საიტზე და წაიღეთ მაღაზიიდან იაძის ქ. #2ი-ში.",
   "faq_ans_who": "მე ვარ Nare AI — Mini Market-ის ჭკვიანი კონსულტანტი — შემიძლია გიპასუხოთ კითხვებზე მუშაობის საათების, თვითგატანის, გადახდის და პროდუქტების შესახებ, ასევე დაგეხმაროთ შეკვეთის გაფორმებაში.",
@@ -50,9 +50,9 @@ const PICKUP_TEXTS = {
   "ask_delivery_time_next_day": "Сейчас ночь, поэтому заказ будет готов завтра. Какое время вам подходит?",
   "ask_payment": "Как планируете оплатить: наличными в магазине или банковским переводом?",
   "ask_change": "Если оплата наличными, приготовить ли сдачу (с какой суммы)?",
-  "outside_hours_notice": "🌙 Сейчас нерабочее время (10:00 - 18:00), но вы всё равно можете оформить заказ! Он будет готов завтра, в выбранное вами время.",
+  "outside_hours_notice": "🌙 Сейчас нерабочее время (10:00 - 17:00), но вы всё равно можете оформить заказ! Он будет готов завтра, в выбранное вами время.",
   "faq_greeting": "Привет! 👋 Я Nare AI. Я могу ответить на вопросы о часах работы, самовывозе, оплате и не только. Чем помочь?",
-  "faq_ans_delivery": "Сейчас доставки нет: оформите заказ на сайте и заберите его в магазине — Ахалцихе, ул. Иадзе №2и, ежедневно 10:00–18:00. Самовывоз бесплатный.",
+  "faq_ans_delivery": "Сейчас доставки нет: оформите заказ на сайте и заберите его в магазине — Ахалцихе, ул. Иадзе №2и, ежедневно 10:00–17:00. Самовывоз бесплатный.",
   "faq_ans_free_delivery": "Самовывоз полностью бесплатный — вы просто забираете заказ в магазине.",
   "faq_ans_villages": "Доставки в сёла сейчас нет. Оформите заказ на сайте и заберите его в магазине на ул. Иадзе №2и.",
   "faq_ans_who": "Я Nare AI — умный консультант Mini Market — могу ответить на вопросы о часах работы, самовывозе, оплате и товарах, а также помочь оформить заказ.",
@@ -76,9 +76,9 @@ const PICKUP_TEXTS = {
   "ask_delivery_time_next_day": "It's night time, so your order will be ready tomorrow. Which time works best for you?",
   "ask_payment": "How would you like to pay: cash at the store or bank transfer?",
   "ask_change": "If paying cash, should we prepare change (from what amount)?",
-  "outside_hours_notice": "🌙 We're outside working hours right now (10:00 - 18:00), but you can still place your order! It will be ready tomorrow, at the time you choose.",
+  "outside_hours_notice": "🌙 We're outside working hours right now (10:00 - 17:00), but you can still place your order! It will be ready tomorrow, at the time you choose.",
   "faq_greeting": "Hi! 👋 I'm Nare AI. I can answer questions about working hours, store pickup, payment and more. How can I help?",
-  "faq_ans_delivery": "We don't deliver right now: place your order on the site and pick it up at the store - Akhaltsikhe, Iadze St. #2i, daily 10:00-18:00. Pickup is free.",
+  "faq_ans_delivery": "We don't deliver right now: place your order on the site and pick it up at the store - Akhaltsikhe, Iadze St. #2i, daily 10:00-17:00. Pickup is free.",
   "faq_ans_free_delivery": "Store pickup is completely free - you just collect your order at the store.",
   "faq_ans_villages": "There is no village delivery right now. Place your order on the site and pick it up at the store on Iadze St. #2i.",
   "faq_ans_who": "I'm Nare AI, Mini Market's smart assistant - I can answer questions about hours, store pickup, payment and products, and help you place an order.",
@@ -102,9 +102,9 @@ const PICKUP_TEXTS = {
   "ask_delivery_time_next_day": "Գիշեր է, ուստի պատվերը պատրաստ կլինի վաղը։ Ո՞ր ժամն է ձեզ հարմար։",
   "ask_payment": "Ինչպե՞ս եք նախատեսում վճարել՝ կանխիկ խանութում, թե բանկային փոխանցմամբ։",
   "ask_change": "Եթե վճարումը կանխիկ է, պատրաստե՞նք մանր (ո՞ր գումարից)։",
-  "outside_hours_notice": "🌙 Այժմ ոչ աշխատանքային ժամ է (10:00 - 18:00), բայց կարող եք պատվեր կատարել։ Այն պատրաստ կլինի վաղը՝ ձեր ընտրած ժամին։",
+  "outside_hours_notice": "🌙 Այժմ ոչ աշխատանքային ժամ է (10:00 - 17:00), բայց կարող եք պատվեր կատարել։ Այն պատրաստ կլինի վաղը՝ ձեր ընտրած ժամին։",
   "faq_greeting": "Բարև։ 👋 Ես Nare AI-ն եմ։ Կարող եմ պատասխանել աշխատանքային ժամերի, խանութից վերցնելու, վճարման և այլ հարցերին։ Ինչով օգնեմ։",
-  "faq_ans_delivery": "Այժմ առաքում չկա. պատվիրեք կայքում և վերցրեք խանութից՝ Ախալցխա, Իաձեի փ. 2ի, ամեն օր 10:00–18:00։ Խանութից վերցնելն անվճար է։",
+  "faq_ans_delivery": "Այժմ առաքում չկա. պատվիրեք կայքում և վերցրեք խանութից՝ Ախալցխա, Իաձեի փ. 2ի, ամեն օր 10:00–17:00։ Խանութից վերցնելն անվճար է։",
   "faq_ans_free_delivery": "Խանութից վերցնելը լիովին անվճար է։",
   "faq_ans_villages": "Գյուղերում առաքում այժմ չկա։ Պատվիրեք կայքում և վերցրեք խանութից՝ Իաձեի փ. 2ի։",
   "faq_ans_who": "Ես Nare AI-ն եմ՝ Mini Market-ի խելացի խորհրդատուն՝ կարող եմ պատասխանել աշխատանքային ժամերի, վերցնելու, վճարման և ապրանքների մասին, ինչպես նաև օգնել պատվերի ձևակերպմանը։",
@@ -128,9 +128,9 @@ const PICKUP_TEXTS = {
   "ask_delivery_time_next_day": "Şu an gece, bu yüzden sipariş yarın hazır olacak. Hangi saat uygun?",
   "ask_payment": "Nasıl ödemeyi planlıyorsunuz: mağazada nakit mi, banka havalesi mi?",
   "ask_change": "Nakit ise bozuk para hazırlayalım mı (hangi tutardan)?",
-  "outside_hours_notice": "🌙 Şu an çalışma saatleri dışında (10:00 - 18:00), ama yine de sipariş verebilirsiniz! Sipariş yarın, seçtiğiniz saatte hazır olacak.",
+  "outside_hours_notice": "🌙 Şu an çalışma saatleri dışında (10:00 - 17:00), ama yine de sipariş verebilirsiniz! Sipariş yarın, seçtiğiniz saatte hazır olacak.",
   "faq_greeting": "Merhaba! 👋 Ben Nare AI. Çalışma saatleri, mağazadan teslim, ödeme ve daha fazlası hakkında soru sorabilirsiniz. Nasıl yardımcı olayım?",
-  "faq_ans_delivery": "Şu an kurye teslimatı yok: siteden sipariş verin ve mağazadan alın — Ahaltsihe, Iadze Cd. 2i, her gün 10:00–18:00. Mağazadan teslim ücretsizdir.",
+  "faq_ans_delivery": "Şu an kurye teslimatı yok: siteden sipariş verin ve mağazadan alın — Ahaltsihe, Iadze Cd. 2i, her gün 10:00–17:00. Mağazadan teslim ücretsizdir.",
   "faq_ans_free_delivery": "Mağazadan teslim tamamen ücretsizdir.",
   "faq_ans_villages": "Köylere teslimat şu an yok. Siteden sipariş verin ve mağazadan Iadze Cd. 2i'den alın.",
   "faq_ans_who": "Ben Nare AI, Mini Market'in akıllı danışmanıyım — çalışma saatleri, mağazadan teslim, ödeme ve ürünler hakkında soruları yanıtlayabilir, sipariş vermenize yardımcı olabilirim.",
@@ -154,9 +154,9 @@ const PICKUP_TEXTS = {
   "ask_delivery_time_next_day": "现在是夜间，订单将在明天备好。您方便哪个时间？",
   "ask_payment": "您打算如何付款：到店付现金还是银行转账？",
   "ask_change": "如果付现金，需要我们准备零钱吗（从多少金额起）？",
-  "outside_hours_notice": "🌙 现在不是营业时间（10:00 - 18:00），但您仍可以下单！订单将在明天您选择的时间备好。",
+  "outside_hours_notice": "🌙 现在不是营业时间（10:00 - 17:00），但您仍可以下单！订单将在明天您选择的时间备好。",
   "faq_greeting": "您好！👋 我是Nare AI。我可以回答营业时间、到店自提、付款等问题。有什么可以帮您？",
-  "faq_ans_delivery": "目前不提供送货：请在网站下单，然后到店自提——阿哈尔齐赫，Iadze街2i号，每天10:00–18:00。自提免费。",
+  "faq_ans_delivery": "目前不提供送货：请在网站下单，然后到店自提——阿哈尔齐赫，Iadze街2i号，每天10:00–17:00。自提免费。",
   "faq_ans_free_delivery": "到店自提完全免费。",
   "faq_ans_villages": "目前不送货到村。请在网站下单，到Iadze街2i号的门店自提。",
   "faq_ans_who": "我是Nare AI，Mini Market的智能顾问，可以回答营业时间、到店自提、付款和商品问题，也可以帮您下单。",
@@ -209,7 +209,9 @@ const VILLAGE_DELIVERY_PRICES = {
 
 // Time windows offered when an order is placed outside working hours - delivery
 // for those orders happens the next day in one of these slots.
-const NEXT_DAY_SLOTS = ["10:00-12:00", "12:00-14:00", "14:00-16:00", "16:00-18:00"];
+/* зимой (ноябрь-март) магазин закрывается в 17:00, летом (апрель-октябрь) в 18:00 */
+function mmCloseHour() { const m = new Date().getMonth() + 1; return (m >= 4 && m <= 10) ? 18 : 17; }
+const NEXT_DAY_SLOTS = ["10:00-12:00", "12:00-14:00", "14:00-16:00", "16:00-17:00"];
 
 let collectedData = {
     fullName: "", personalId: "", mobile: "", zoneChoice: MM_PICKUP_ONLY ? "pickup" : "", village: "", cityAddress: "",
@@ -672,7 +674,7 @@ function changeQty(index, delta) {
 function isWorkingHours() {
     const now = new Date();
     const hour = now.getHours();
-    return hour >= 10 && hour < 18;
+    return hour >= 10 && hour < mmCloseHour();
 }
 
 // ================= AI Modal Flow =================
