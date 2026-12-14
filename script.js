@@ -275,6 +275,15 @@ const CATEGORY_RULES = [
 // Returns the product name in the currently selected language when a translation
 // exists (see products-i18n.js); otherwise falls back to the original Georgian
 // name from products.json. Georgian itself always uses the original name.
+// Состав товара (вводит владелец в админке по этикетке; показывается только если заполнен)
+const MM_COMP_LABEL = {ka:'შემადგენლობა', ru:'Состав', en:'Ingredients', hy:'Բաղադրություն', tr:'İçindekiler', zh:'成分'};
+function mmEsc(x) { return String(x).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function mmCompHtml(name) {
+    const info = window.PRODUCT_INFO && window.PRODUCT_INFO[name];
+    if (!info || !info.composition) return '';
+    return `<details class="comp"><summary>${MM_COMP_LABEL[currentLang] || MM_COMP_LABEL.ru}</summary><div>${mmEsc(info.composition)}</div></details>`;
+}
+
 function getProductDisplayName(name) {
     if (currentLang === 'ka') return name;
     if (typeof PRODUCT_NAME_TRANSLATIONS === 'undefined') return name;
@@ -492,6 +501,7 @@ function renderProducts(products) {
             ${originBadge}
             ${item.oldPrice ? `<div style="position:absolute;top:8px;left:8px;background:#ef4444;color:#fff;font-weight:800;font-size:12px;padding:3px 8px;border-radius:8px;z-index:2">🔥 -${Math.round((1 - item.price / item.oldPrice) * 100)}%</div>` : ''}
             <div class="product-title">${displayName}</div>
+            ${mmCompHtml(item.name)}
             ${(!item.soldout && item.stock !== null && item.stock !== undefined && item.stock <= 5) ? `<div style="color:#fbbf24;font-size:12px;font-weight:700;text-align:center;margin:2px 0">${lowStockLabel(item.stock)}</div>` : ''}
             <div class="qty-stepper">
                 <button type="button" class="qty-btn" onclick="adjustQty(${i}, -1)">-</button>

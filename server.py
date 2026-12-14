@@ -67,6 +67,9 @@ try:
     db.execute("ALTER TABLE orders ADD COLUMN loy INTEGER DEFAULT 0")
 except sqlite3.OperationalError:
     pass
+db.execute("CREATE TABLE IF NOT EXISTS pinfo(name TEXT PRIMARY KEY, producer TEXT DEFAULT '', weight TEXT DEFAULT '', composition TEXT DEFAULT '', storage TEXT DEFAULT '', descr TEXT DEFAULT '')")
+db.execute("CREATE TABLE IF NOT EXISTS pinfo_draft(name TEXT PRIMARY KEY, composition TEXT DEFAULT '', ts INTEGER)")
+db.execute("CREATE TABLE IF NOT EXISTS pinfo_tr(name TEXT, lang TEXT, h TEXT, data TEXT, PRIMARY KEY(name,lang))")
 db.execute("CREATE TABLE IF NOT EXISTS name_tr(name TEXT, lang TEXT, text TEXT, PRIMARY KEY(name,lang))")
 db.execute("CREATE TABLE IF NOT EXISTS overrides(name TEXT PRIMARY KEY, price REAL, hidden INTEGER DEFAULT 0, soldout INTEGER DEFAULT 0)")
 try:
@@ -275,6 +278,109 @@ def translate_missing(lang):
             time.sleep(1)
     finally:
         _tr_busy.discard(lang)
+
+
+
+PI_FIELDS = ("producer", "weight", "composition", "storage", "descr")
+
+
+_gen_state = {"running": False, "done": 0, "total": 0}
+
+
+def pinfo_generate():
+    """Черновики состава от Gemini. Только если ИИ уверен в составе именно этого товара; иначе пусто. Клиентам не показываются, пока владелец не примет."""
+    try:
+        have = pinfo_all()
+        done = {r["name"] for r in q("SELECT name FROM pinfo_draft")}
+        todo = [n for n in all_product_names() if n not in done and not (have.get(n) or {}).get("composition")]
+        _gen_state.update(done=0, total=len(todo))
+        for i in range(0, len(todo), 12):
+            chunk = todo[i:i + 12]
+            prompt = ("Ты помогаешь магазину заполнить карточки товаров. Названия на грузинском. Для каждого товара напиши состав (შემადგენლობა) на грузинском языке "
+                      "так, как он обычно указан производителем на упаковке этого конкретного товара/бренда. ПРАВИЛА: пиши только если ты уверен в стандартном составе именно этого товара "
+                      "(например, вода, соль, яйца, огурцы, молоко, макароны, мука, сок, газировка известного бренда). Если не уверен (редкий бренд, неизвестный состав), верни пустую строку. "
+                      "Ничего не выдумывай: никаких чисел калорийности, никаких сертификатов, адресов и сроков годности. Для свежих продуктов (овощи, яйца, мясо) пиши просто название ингредиента. "
+                      "Верни ТОЛЬКО JSON-объект: ключ = название товара точно как в списке, значение = состав (или пустая строка).\n" + json.dumps(chunk, ensure_ascii=False))
+            body = {"contents": [{"role": "user", "parts": [{"text": prompt}]}],
+                    "generationConfig": {"temperature": 0.1, "maxOutputTokens": 4000, "responseMimeType": "application/json"}}
+            res = None
+            for model in GEMINI_MODELS:
+                try:
+                    req = urllib.request.Request("%s/v1beta/models/%s:generateContent" % (GEMINI_API, model), json.dumps(body).encode(),
+                                                 {"Content-Type": "application/json", "x-goog-api-key": GEMINI_KEY})
+                    with urllib.request.urlopen(req, timeout=45) as r:
+                        res = json.loads(json.load(r)["candidates"][0]["content"]["parts"][0]["text"])
+                    break
+                except Exception as e:
+                    print("pinfo gen:", type(e).__name__, model, flush=True)
+            if not isinstance(res, dict):
+                break
+            for n in chunk:
+                v = res.get(n)
+                v = v.strip()[:600] if isinstance(v, str) else ""
+                q("INSERT OR REPLACE INTO pinfo_draft(name,composition,ts) VALUES(?,?,?)", (n, v, int(time.time())), commit=True)
+            _gen_state["done"] += len(chunk)
+            time.sleep(1)
+    finally:
+        _gen_state["running"] = False
+
+
+def pinfo_accept(names=None):
+    rows = q("SELECT name,composition FROM pinfo_draft WHERE composition!=''")
+    n = 0
+    for r in rows:
+        if names is not None and r["name"] not in names:
+            continue
+        q("INSERT INTO pinfo(name,composition) VALUES(?,?) ON CONFLICT(name) DO UPDATE SET composition=excluded.composition", (r["name"], r["composition"]), commit=True)
+        q("DELETE FROM pinfo_tr WHERE name=?", (r["name"],), commit=True)
+        q("DELETE FROM pinfo_draft WHERE name=?", (r["name"],), commit=True)
+        n += 1
+    return n
+
+
+
+def pinfo_all():
+    out = {}
+    for r in q("SELECT * FROM pinfo"):
+        d = {k: (r[k] or "") for k in PI_FIELDS}
+        if any(d.values()):
+            out[r["name"]] = d
+    return out
+
+
+def pinfo_hash(d):
+    return hashlib.md5(json.dumps(d, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:12]
+
+
+def pinfo_translate(lang):
+    try:
+        info = pinfo_all()
+        for name, d in info.items():
+            h = pinfo_hash(d)
+            r = q("SELECT h FROM pinfo_tr WHERE name=? AND lang=?", (name, lang), one=True)
+            if r and r["h"] == h:
+                continue
+            src = {k: v for k, v in d.items() if v and k == "composition"}
+            prompt = ("Translate these grocery product info fields into %s. Keep numbers, units, brand names and producer names unchanged (transliterate if the script differs). "
+                      "Do not add any new facts. Return ONLY a JSON object with the same keys.\n%s" % (NAME_LANGS[lang], json.dumps(src, ensure_ascii=False)))
+            body = {"contents": [{"role": "user", "parts": [{"text": prompt}]}],
+                    "generationConfig": {"temperature": 0.1, "maxOutputTokens": 1500, "responseMimeType": "application/json"}}
+            res = None
+            for model in GEMINI_MODELS:
+                try:
+                    req = urllib.request.Request("%s/v1beta/models/%s:generateContent" % (GEMINI_API, model), json.dumps(body).encode(),
+                                                 {"Content-Type": "application/json", "x-goog-api-key": GEMINI_KEY})
+                    with urllib.request.urlopen(req, timeout=40) as rr:
+                        res = json.loads(json.load(rr)["candidates"][0]["content"]["parts"][0]["text"])
+                    break
+                except Exception as e:
+                    print("pinfo tr:", type(e).__name__, model, flush=True)
+            if isinstance(res, dict):
+                clean_d = {k: str(res.get(k, ""))[:1000] for k in src}
+                q("INSERT OR REPLACE INTO pinfo_tr(name,lang,h,data) VALUES(?,?,?,?)", (name, lang, h, json.dumps(clean_d, ensure_ascii=False)), commit=True)
+            time.sleep(1)
+    finally:
+        _tr_busy.discard("pi_" + lang)
 
 
 
@@ -881,6 +987,29 @@ class H(BaseHTTPRequestHandler):
         p = urllib.parse.urlparse(self.path).path
         if p == "/api/health":
             return self.send(200, {"ok": True, "ai": bool(GEMINI_KEY)})
+        if p == "/api/admin/pinfo_drafts":
+            if not self.admin():
+                return self.send(401, {"error": "auth"})
+            return self.send(200, {"drafts": {r["name"]: r["composition"] for r in q("SELECT name,composition FROM pinfo_draft WHERE composition!=''")},
+                                   "state": _gen_state, "ai": bool(GEMINI_KEY)})
+        if p == "/api/pinfo":
+            lang = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get("lang", [""])[0]
+            info = pinfo_all()
+            pending = 0
+            if lang in NAME_LANGS:
+                for name in list(info):
+                    r = q("SELECT h,data FROM pinfo_tr WHERE name=? AND lang=?", (name, lang), one=True)
+                    if r and r["h"] == pinfo_hash(info[name]):
+                        try:
+                            info[name] = dict(info[name], **json.loads(r["data"]))
+                        except Exception:
+                            pass
+                    else:
+                        pending += 1
+                if pending and GEMINI_KEY and ("pi_" + lang) not in _tr_busy:
+                    _tr_busy.add("pi_" + lang)
+                    threading.Thread(target=pinfo_translate, args=(lang,), daemon=True).start()
+            return self.send(200, {"items": info, "pending": pending})
         if p == "/api/names":
             lang = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get("lang", [""])[0]
             if lang not in NAME_LANGS:
@@ -1154,6 +1283,28 @@ class H(BaseHTTPRequestHandler):
             return self.send(200, {"ok": True, "queued": n})
         if p == "/api/admin/status":
             return self.send(200, {"ok": set_status(int(d["id"]), str(d["status"]))})
+        if p == "/api/admin/pinfo_gen":
+            if not GEMINI_KEY:
+                return self.send(200, {"error": "нет ключа Gemini"})
+            if not _gen_state["running"]:
+                _gen_state["running"] = True
+                threading.Thread(target=pinfo_generate, daemon=True).start()
+            return self.send(200, {"ok": True})
+        if p == "/api/admin/pinfo_accept":
+            names = [clean(x, 150) for x in d["names"]] if isinstance(d.get("names"), list) else None
+            return self.send(200, {"ok": True, "n": pinfo_accept(set(names) if names is not None else None)})
+        if p == "/api/admin/pinfo_reject":
+            q("DELETE FROM pinfo_draft WHERE name=?", (clean(d.get("name"), 150),), commit=True)
+            return self.send(200, {"ok": True})
+        if p == "/api/admin/pinfo":
+            name = clean(d.get("name"), 150)
+            vals = [clean(d.get(k), 1000) for k in PI_FIELDS]
+            if not name:
+                return self.send(400, {"error": "name"})
+            q("INSERT INTO pinfo(name,producer,weight,composition,storage,descr) VALUES(?,?,?,?,?,?) ON CONFLICT(name) DO UPDATE SET producer=excluded.producer,weight=excluded.weight,composition=excluded.composition,storage=excluded.storage,descr=excluded.descr",
+              (name, *vals), commit=True)
+            q("DELETE FROM pinfo_tr WHERE name=?", (name,), commit=True)
+            return self.send(200, {"ok": True})
         if p == "/api/admin/override":
             name = clean(d.get("name"), 150)
             price = d.get("price")
