@@ -67,6 +67,7 @@ try:
     db.execute("ALTER TABLE orders ADD COLUMN loy INTEGER DEFAULT 0")
 except sqlite3.OperationalError:
     pass
+db.execute("CREATE TABLE IF NOT EXISTS name_tr(name TEXT, lang TEXT, text TEXT, PRIMARY KEY(name,lang))")
 db.execute("CREATE TABLE IF NOT EXISTS overrides(name TEXT PRIMARY KEY, price REAL, hidden INTEGER DEFAULT 0, soldout INTEGER DEFAULT 0)")
 try:
     db.execute("ALTER TABLE overrides ADD COLUMN stock INTEGER")
@@ -226,6 +227,55 @@ def sellable_products():
         out.append({"name": a["name"], "price": price, "old": old, "out": bool(a["soldout"]) or (a["stock"] is not None and a["stock"] <= 0),
                     "stock": a["stock"], "image": a["image"]})
     return out[:500]
+
+
+NAME_LANGS = {"en": "English", "ru": "Russian", "hy": "Armenian", "tr": "Turkish", "zh": "Simplified Chinese"}
+_tr_busy = set()
+
+
+def all_product_names():
+    names = [c["name"] for c in catalog()]
+    names += [a["name"] for a in added_rows() if not a["hidden"]]
+    seen, out = set(), []
+    for n in names:
+        if n and n not in seen:
+            seen.add(n)
+            out.append(n)
+    return out
+
+
+def translate_missing(lang):
+    """Переводит через Gemini названия, которых ещё нет в базе (пачками), и сохраняет навсегда."""
+    try:
+        have = {r["name"] for r in q("SELECT name FROM name_tr WHERE lang=?", (lang,))}
+        todo = [n for n in all_product_names() if n not in have]
+        for i in range(0, len(todo), 40):
+            chunk = todo[i:i + 40]
+            prompt = ("Translate these grocery store product names from Georgian into %s. Keep brands as is (transliterate if the script differs), "
+                      "keep it short, natural for a shop. Return ONLY a JSON object mapping each original name exactly as given to its translation.\n%s"
+                      % (NAME_LANGS[lang], json.dumps(chunk, ensure_ascii=False)))
+            body = {"contents": [{"role": "user", "parts": [{"text": prompt}]}],
+                    "generationConfig": {"temperature": 0.1, "maxOutputTokens": 4000, "responseMimeType": "application/json"}}
+            res = None
+            for model in GEMINI_MODELS:
+                try:
+                    req = urllib.request.Request("%s/v1beta/models/%s:generateContent" % (GEMINI_API, model), json.dumps(body).encode(),
+                                                 {"Content-Type": "application/json", "x-goog-api-key": GEMINI_KEY})
+                    with urllib.request.urlopen(req, timeout=40) as r:
+                        res = json.loads(json.load(r)["candidates"][0]["content"]["parts"][0]["text"])
+                    break
+                except Exception as e:
+                    print("names tr:", type(e).__name__, model, flush=True)
+            if not isinstance(res, dict):
+                break
+            for n in chunk:
+                v = res.get(n)
+                if isinstance(v, str) and v.strip():
+                    q("INSERT OR REPLACE INTO name_tr(name,lang,text) VALUES(?,?,?)", (n, lang, v.strip()[:120]), commit=True)
+            time.sleep(1)
+    finally:
+        _tr_busy.discard(lang)
+
 
 
 def gemini_call(system, contents):
@@ -805,6 +855,17 @@ class H(BaseHTTPRequestHandler):
         p = urllib.parse.urlparse(self.path).path
         if p == "/api/health":
             return self.send(200, {"ok": True, "ai": bool(GEMINI_KEY)})
+        if p == "/api/names":
+            lang = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get("lang", [""])[0]
+            if lang not in NAME_LANGS:
+                return self.send(200, {"names": {}, "pending": 0})
+            rows = q("SELECT name,text FROM name_tr WHERE lang=?", (lang,))
+            names = {r["name"]: r["text"] for r in rows}
+            pending = len([n for n in all_product_names() if n not in names]) if GEMINI_KEY else 0
+            if pending and lang not in _tr_busy:
+                _tr_busy.add(lang)
+                threading.Thread(target=translate_missing, args=(lang,), daemon=True).start()
+            return self.send(200, {"names": names, "pending": pending})
         if p == "/api/overrides":
             add = []
             for a in added_rows():
