@@ -54,24 +54,17 @@ html:not([data-theme="dark"]) .search-bar-wrapper i{color:#d4202a!important}
 @media (prefers-reduced-motion:reduce){.faq-fab,.faq-fab .nare-fab-img,.faq-panel-icon.nare-head img{animation:none!important}}
 
 /* ===== Живая Nare ===== */
-.nare-stage{display:flex;flex-direction:column;align-items:center;padding:8px 0 2px;background:linear-gradient(180deg,rgba(10,18,64,.9),rgba(10,18,64,.0))}
-.nare-face{--px:0px;--py:0px;position:relative;width:112px;height:112px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 3px #f5b82e,0 0 18px rgba(245,184,46,.45);animation:nareSway 6s ease-in-out infinite}
-.nare-face img{width:100%;height:100%;display:block;transform:translate(var(--px),var(--py));transition:transform 1.1s ease-in-out;user-select:none;-webkit-user-drag:none}
-.nare-face.talking{animation:nareTalk 1.2s ease-in-out infinite}
-.nare-lid{position:absolute;top:36.5%;width:15%;height:9%;border-radius:50%;background:#e2b99a;transform:translate(var(--px),var(--py)) scaleY(0);transform-origin:top;transition:transform .07s;opacity:.97}
-.nare-lid.l{left:41%}.nare-lid.r{left:61%}
-.nare-face.blink .nare-lid{transform:translate(var(--px),var(--py)) scaleY(1)}
-.nare-pupil{display:none}
-.nare-mouth{position:absolute;left:58.5%;top:62.5%;width:13%;height:9%;border-radius:50%;background:#5a1a22;box-shadow:inset 0 -3px 0 #c85a64;transform:translate(-50%,-50%) scale(.8,.06);transition:transform .09s;opacity:.92}
-.nare-face:not(.talking) .nare-mouth{opacity:0}
+.nare-stage{display:flex;flex-direction:column;align-items:center;padding:8px 0 2px;background:linear-gradient(180deg,rgba(10,18,64,.9),rgba(10,18,64,0))}
+.nare-stage.mini{padding:4px 0 0}
+.nare-face{position:relative;width:118px;height:118px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 3px #f5b82e,0 0 18px rgba(245,184,46,.4);background:#0a1240;transition:box-shadow .3s}
+.nare-stage.mini .nare-face{width:84px;height:84px}
+.nare-stage.talking .nare-face{box-shadow:0 0 0 3px #f5b82e,0 0 26px rgba(245,184,46,.85)}
+.nare-cv{width:100%;height:100%;display:block;will-change:transform}
 .nare-status{font-size:11px;color:#f5b82e;min-height:14px}
-@keyframes nareSway{0%,100%{transform:rotate(-1.2deg) translateY(0)}50%{transform:rotate(1.2deg) translateY(-2px)}}
-@keyframes nareTalk{0%,100%{transform:rotate(-1.8deg) translateY(0)}35%{transform:rotate(1.4deg) translateY(-3px)}70%{transform:rotate(-.6deg) translateY(1px)}}
 .nare-btn{flex:0 0 auto;width:38px;height:38px;border-radius:50%;border:0;background:rgba(245,184,46,.18);font-size:18px;cursor:pointer}
 .nare-btn.rec{background:#d4202a;animation:nareRec 1s infinite}
 @keyframes nareRec{50%{opacity:.55}}
 @media (max-height:620px){.nare-face{width:76px;height:76px}}
-@media (prefers-reduced-motion:reduce){.nare-face,.nare-face.talking{animation:none}}
 
 /* состав товара */
 .product-card details.comp{margin:4px 8px 2px;font-size:12px;color:var(--text-muted,#8ea0c8);text-align:left}

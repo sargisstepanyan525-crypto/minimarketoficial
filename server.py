@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """MINI MARKET backend: заказы -> Telegram + база, панель администратора, цены и наличие.
 Только стандартная библиотека Python 3 (ничего устанавливать не нужно)."""
-import hashlib, hmac, html, json, os, random, re, secrets, sqlite3, threading, time, urllib.error, urllib.parse, urllib.request
+import hashlib, hmac, html, json, os, random, re, secrets, shutil, sqlite3, subprocess, sys, threading, time, urllib.error, urllib.parse, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -230,6 +230,58 @@ def sellable_products():
         out.append({"name": a["name"], "price": price, "old": old, "out": bool(a["soldout"]) or (a["stock"] is not None and a["stock"] <= 0),
                     "stock": a["stock"], "image": a["image"]})
     return out[:500]
+
+
+TTS_DIR = os.path.join(BASE, "tts")
+TTS_VOICES = {"ka": "ka-GE-EkaNeural", "hy": "hy-AM-AnahitNeural", "ru": "ru-RU-SvetlanaNeural", "en": "en-US-AvaNeural", "tr": "tr-TR-EmelNeural",
+              "zh": "zh-CN-XiaoxiaoNeural", "de": "de-DE-KatjaNeural", "fr": "fr-FR-DeniseNeural", "es": "es-ES-ElviraNeural", "ar": "ar-SA-ZariyahNeural",
+              "uk": "uk-UA-PolinaNeural", "az": "az-AZ-BanuNeural", "it": "it-IT-ElsaNeural", "pl": "pl-PL-ZofiaNeural"}
+_tts_sem = threading.Semaphore(2)
+
+
+def tts_cmd():
+    exe = shutil.which("edge-tts")
+    if exe:
+        return [exe]
+    try:
+        import edge_tts  # noqa: F401
+        return [sys.executable, "-m", "edge_tts"]
+    except Exception:
+        return None
+
+
+def tts_make(text, lang):
+    """mp3 с нейронным голосом (edge-tts, бесплатно). Кэш на диске. None если не получилось."""
+    voice = TTS_VOICES.get(lang)
+    cmd = tts_cmd()
+    if not voice or not cmd:
+        return None
+    os.makedirs(TTS_DIR, exist_ok=True)
+    path = os.path.join(TTS_DIR, hashlib.sha1((voice + "|" + text).encode()).hexdigest() + ".mp3")
+    if os.path.exists(path) and os.path.getsize(path) > 500:
+        return path
+    with _tts_sem:
+        tmp = path + ".%d.tmp" % os.getpid()
+        try:
+            subprocess.run(cmd + ["--voice", voice, "--rate=+3%", "--text=" + text, "--write-media", tmp], timeout=25, check=True,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            if os.path.getsize(tmp) < 500:
+                return None
+            os.replace(tmp, path)
+        except Exception as e:
+            print("tts:", type(e).__name__, flush=True)
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
+            return None
+    try:  # держим не больше 400 файлов
+        files = sorted((os.path.join(TTS_DIR, f) for f in os.listdir(TTS_DIR) if f.endswith(".mp3")), key=os.path.getmtime)
+        for f in files[:-400]:
+            os.remove(f)
+    except OSError:
+        pass
+    return path
 
 
 NAME_LANGS = {"en": "English", "ru": "Russian", "hy": "Armenian", "tr": "Turkish", "zh": "Simplified Chinese"}
@@ -986,7 +1038,7 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         p = urllib.parse.urlparse(self.path).path
         if p == "/api/health":
-            return self.send(200, {"ok": True, "ai": bool(GEMINI_KEY)})
+            return self.send(200, {"ok": True, "ai": bool(GEMINI_KEY), "tts": bool(tts_cmd())})
         if p == "/api/admin/pinfo_drafts":
             if not self.admin():
                 return self.send(401, {"error": "auth"})
@@ -1227,6 +1279,18 @@ class H(BaseHTTPRequestHandler):
             u = bot_username()
             return self.send(200, {"ok": True, "tg_link": ("https://t.me/%s?start=%s" % (u, token)) if u else "",
                                    "connected": bool(old and old["tg_chat"] and old["active"]), "wa_channel": WA_CHANNEL})
+        if p == "/api/tts":
+            if limited(ip, "tts", 40, 300):
+                return self.send(429, {"ok": False})
+            lang = clean(d.get("lang"), 5)
+            text = re.sub(r"\s+", " ", clean(d.get("text"), 420)).strip()
+            if not text or lang not in TTS_VOICES:
+                return self.send(400, {"ok": False})
+            path = tts_make(text, lang)
+            if not path:
+                return self.send(503, {"ok": False})
+            with open(path, "rb") as f:
+                return self.send(200, f.read(), "audio/mpeg")
         if p == "/api/chat":
             if not GEMINI_KEY:
                 return self.send(503, {"ok": False})
