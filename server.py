@@ -254,12 +254,50 @@ def tts_make(text, lang):
     """mp3 с нейронным голосом (edge-tts, бесплатно). Кэш на диске. None если не получилось."""
     voice = TTS_VOICES.get(lang)
     cmd = tts_cmd()
-    if not voice or not cmd:
+    if not voice:
         return None
     os.makedirs(TTS_DIR, exist_ok=True)
     path = os.path.join(TTS_DIR, hashlib.sha1((voice + "|" + text).encode()).hexdigest() + ".mp3")
     if os.path.exists(path) and os.path.getsize(path) > 500:
         return path
+    if cmd:
+        done = tts_edge(cmd, voice, text, path)
+        if done:
+            return done
+    return tts_google(lang, text, path)
+
+
+def tts_google(lang, text, path):
+    """Запасной голос (Google Translate TTS) на случай, если у Microsoft нет голоса для языка или он не отвечает."""
+    parts, cur = [], ""
+    for w in re.split(r"(?<=[ .,!?։])", text):
+        if len(cur) + len(w) > 180 and cur:
+            parts.append(cur)
+            cur = ""
+        cur += w
+    if cur.strip():
+        parts.append(cur)
+    out = b""
+    with _tts_sem:
+        for part in parts[:5]:
+            try:
+                url = "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=%s&q=%s" % (lang, urllib.parse.quote(part.strip()))
+                req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36", "Referer": "https://translate.google.com/"})
+                with urllib.request.urlopen(req, timeout=12) as r:
+                    out += r.read()
+            except Exception as e:
+                print("tts google:", type(e).__name__, flush=True)
+                return None
+    if len(out) < 500:
+        return None
+    tmp = path + ".%d.tmp" % os.getpid()
+    with open(tmp, "wb") as f:
+        f.write(out)
+    os.replace(tmp, path)
+    return path
+
+
+def tts_edge(cmd, voice, text, path):
     with _tts_sem:
         tmp = path + ".%d.tmp" % os.getpid()
         try:
