@@ -300,7 +300,19 @@ def tts_google(lang, text, path):
 def tts_edge(cmd, voice, text, path):
     with _tts_sem:
         tmp = path + ".%d.tmp" % os.getpid()
+        t0 = time.time()
         try:
+            try:  # быстрее: без запуска нового процесса python
+                import asyncio, edge_tts
+                asyncio.run(edge_tts.Communicate(text, voice, rate="+3%").save(tmp))
+                if os.path.getsize(tmp) < 500:
+                    raise RuntimeError("empty")
+                os.replace(tmp, path)
+                print("tts: %s %.1fs" % (voice, time.time() - t0), flush=True)
+                _tts_trim()
+                return path
+            except ImportError:
+                pass
             subprocess.run(cmd + ["--voice", voice, "--rate=+3%", "--text=" + text, "--write-media", tmp], timeout=25, check=True,
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             if os.path.getsize(tmp) < 500:
@@ -313,13 +325,18 @@ def tts_edge(cmd, voice, text, path):
             except OSError:
                 pass
             return None
+    _tts_trim()
+    return path
+
+
+def _tts_trim():
     try:  # держим не больше 400 файлов
         files = sorted((os.path.join(TTS_DIR, f) for f in os.listdir(TTS_DIR) if f.endswith(".mp3")), key=os.path.getmtime)
         for f in files[:-400]:
             os.remove(f)
     except OSError:
         pass
-    return path
+    return True
 
 
 NAME_LANGS = {"en": "English", "ru": "Russian", "hy": "Armenian", "tr": "Turkish", "zh": "Simplified Chinese"}
@@ -483,17 +500,21 @@ def gemini_call(system, contents):
                                      "required": ["reply"]}}}
     last = None
     for model in GEMINI_MODELS:
-        for think in (True, False):
+        if "2.5" in model:
+            variants = [{"thinkingBudget": 0}, None]
+        else:  # Gemini 3.x: минимальное «размышление» = быстрый ответ
+            variants = [{"thinkingLevel": "minimal"}, {"thinkingLevel": "low"}, None]
+        for think in variants:
             b = json.loads(json.dumps(body))
-            if think and "2.5" in model:
-                b["generationConfig"]["thinkingConfig"] = {"thinkingBudget": 0}
-            elif think:
-                continue
+            if think:
+                b["generationConfig"]["thinkingConfig"] = think
+            t0 = time.time()
             try:
                 req = urllib.request.Request("%s/v1beta/models/%s:generateContent" % (GEMINI_API, model), json.dumps(b).encode(),
                                              {"Content-Type": "application/json", "x-goog-api-key": GEMINI_KEY})
                 with urllib.request.urlopen(req, timeout=18) as r:
                     data = json.load(r)
+                print("ai: %s %s %.1fs" % (model, think or "default", time.time() - t0), flush=True)
                 return data["candidates"][0]["content"]["parts"][0]["text"]
             except urllib.error.HTTPError as e:
                 last = "HTTP %s (%s)" % (e.code, model)

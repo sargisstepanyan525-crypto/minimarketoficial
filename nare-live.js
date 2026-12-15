@@ -26,12 +26,15 @@
       .replace(/https?:\/\/\S+/g, ' ').replace(/\b[A-Z]{2}\d{2}[A-Z0-9]{10,}\b/g, ' ').replace(/\s+/g, ' ').trim();
   }
   function chunks(t) {
+    // первая порция короткая, чтобы Nare начала говорить как можно раньше
     var out = [], cur = '';
-    (t.match(/[^.!?。！？։]+[.!?。！？։]*\s*/g) || [t]).forEach(function (s) {
-      if ((cur + s).length > 260 && cur) { out.push(cur.trim()); cur = s; } else cur += s;
+    var sents = t.match(/[^.!?。！？։,;]+[.!?。！？։,;]*\s*/g) || [t];
+    sents.forEach(function (s) {
+      var max = out.length === 0 ? 90 : 170;
+      if ((cur + s).length > max && cur) { out.push(cur.trim()); cur = s; } else cur += s;
     });
     if (cur.trim()) out.push(cur.trim());
-    return out.slice(0, 4);
+    return out.slice(0, 6);
   }
 
   function setTalking(v) {
@@ -71,13 +74,14 @@
     return p;
   }
 
-  function playUrl(url, token) {
+  function playUrl(url, token, direct) {
     return new Promise(function (resolve, reject) {
       var a = new Audio(); a.src = url; a.preload = 'auto';
-      S.audio = a;
+      S.audio = a; S.analysed = false;
       var ctx = audioCtx();
-      if (ctx && S.analyser) {
-        try { var src = ctx.createMediaElementSource(a); src.connect(S.analyser); } catch (e) {}
+      if (!direct && ctx && S.analyser) {
+        // свой сервер: можно считать громкость и двигать рот точно по голосу
+        try { var src = ctx.createMediaElementSource(a); src.connect(S.analyser); S.analysed = true; } catch (e) {}
         if (ctx.state !== 'running') ctx.resume();
       }
       a.onended = function () { resolve(); };
@@ -87,6 +91,11 @@
       if (pr && pr.catch) pr.catch(reject);
     });
   }
+  function googleUrl(part, lang) {
+    return 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=' + encodeURIComponent(lang) + '&q=' + encodeURIComponent(part);
+  }
+  var NO_SERVER = { hy: 1 };   // у Microsoft нет армянского голоса
+  var serverBad = {};
 
   function browserSpeak(text, lang, token) {
     var synth = window.speechSynthesis, vs = synth ? synth.getVoices() : [];
@@ -115,13 +124,19 @@
     var lang = langOf(text), token = S.token;
     var parts = chunks(text);
     qtext = text;
-    var urls = parts.map(function (p) { return fetchTts(p, lang); });
-    (function next(i) {
+    (function next(i, mode) {
       if (token !== S.token || i >= parts.length) { if (token === S.token) setTalking(false); return; }
-      urls[i].then(function (u) { return playUrl(u, token); })
-        .then(function () { next(i + 1); })
-        .catch(function () { if (token === S.token && i === 0) browserSpeak(text, lang, token); else if (token === S.token) setTalking(false); });
-    })(0);
+      var p = (mode === 'srv') ? fetchTts(parts[i], lang).then(function (u) { return playUrl(u, token, false); })
+                               : playUrl(googleUrl(parts[i], lang), token, true);
+      if (mode === 'srv' && parts[i + 1]) fetchTts(parts[i + 1], lang).catch(function () {});
+      p.then(function () { next(i + 1, mode); })
+       .catch(function () {
+         if (token !== S.token) return;
+         if (mode === 'srv') { serverBad[lang] = 1; next(i, 'g'); }
+         else if (i === 0) browserSpeak(text, lang, token);
+         else setTalking(false);
+       });
+    })(0, (NO_SERVER[lang] || serverBad[lang]) ? 'g' : 'srv');
   }
   window.nareSpeak = speak; window.nareStop = stop;
 
@@ -200,7 +215,7 @@
     if (now - last < 33) return;
     last = now;
     // амплитуда
-    if (S.talking && S.audio && S.analyser && S.ctx && S.ctx.state === 'running') {
+    if (S.talking && S.audio && S.analysed && S.analyser && S.ctx && S.ctx.state === 'running') {
       S.analyser.getByteTimeDomainData(S.buf);
       var sum = 0; for (var i = 0; i < S.buf.length; i++) { var v = (S.buf[i] - 128) / 128; sum += v * v; }
       S.target = Math.min(1, Math.sqrt(sum / S.buf.length) * 5.2);
