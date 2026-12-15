@@ -34,7 +34,7 @@ const PICKUP_TEXTS = {
   "faq_quick_delivery": "თვითგატანა",
   "recap_intro": "მადლობა, {name}! თქვენი შეკვეთა: {count} ერთეული, {zone}. ჯამში გადასახდელია {total} ₾. დააჭირეთ ღილაკს დასადასტურებლად 👇",
   "marquee_item_1": "შეუკვეთეთ ონლაინ — წაიღეთ მაღაზიიდან",
-  "success_msg": "✅ თქვენი შეკვეთა წარმატებით მიღებულია! მზად რომ იქნება, დაგიკავშირდებით. გატანა: ახალციხე, იაძის ქ. #2ი.\n\nმადლობა რომ გვირჩევთ! 🙏"
+  "success_msg": "ყველაფერი მზადაა! 🎉 შეკვეთა მივიღეთ და დაგიკავშირდებით, როგორც კი მოვამზადებთ. გატანა: ახალციხე, იაძის ქ. #2ი. გმადლობთ, რომ ჩვენთან ხართ! 🙏"
  },
  "ru": {
   "hero_subtitle": "Выберите товары, напишите нашему AI-консультанту - и заказ будет ждать вас в магазине.",
@@ -60,7 +60,7 @@ const PICKUP_TEXTS = {
   "faq_quick_delivery": "Самовывоз",
   "recap_intro": "Спасибо, {name}! Ваш заказ: {count} товар(ов), {zone}. К оплате: {total} ₾. Нажмите кнопку ниже для подтверждения 👇",
   "marquee_item_1": "Заказ онлайн — самовывоз из магазина",
-  "success_msg": "✅ Ваш заказ успешно получен! Мы свяжемся с вами, когда он будет готов. Самовывоз: Ахалцихе, ул. Иадзе №2и.\n\nСпасибо, что выбрали нас! 🙏"
+  "success_msg": "Готово! 🎉 Заказ принят, позвоним, как только соберём. Забрать можно в Ахалцихе, ул. Иадзе №2и. Спасибо, что вы с нами! 🙏"
  },
  "en": {
   "hero_subtitle": "Pick your products, chat with our AI assistant - and your order will be waiting for you at the store.",
@@ -86,7 +86,7 @@ const PICKUP_TEXTS = {
   "faq_quick_delivery": "Pickup",
   "recap_intro": "Thank you, {name}! Your order: {count} item(s), {zone}. Total to pay: {total} GEL. Tap the button below to confirm 👇",
   "marquee_item_1": "Order online - pick up at the store",
-  "success_msg": "✅ Your order has been received! We'll contact you when it's ready. Pickup: Akhaltsikhe, Iadze St. #2i.\n\nThank you for choosing us! 🙏"
+  "success_msg": "All done! 🎉 We've got your order and will call you as soon as it's ready. Pick-up: Akhaltsikhe, Iadze St. #2i. Thank you for choosing us! 🙏"
  },
  "hy": {
   "hero_subtitle": "Ընտրեք ապրանքները, գրեք մեր AI խորհրդատուին՝ և պատվերը ձեզ կսպասի խանութում։",
@@ -112,7 +112,7 @@ const PICKUP_TEXTS = {
   "faq_quick_delivery": "Վերցնել խանութից",
   "recap_intro": "Շնորհակալություն, {name}։ Ձեր պատվերը՝ {count} միավոր, {zone}։ Վճարման ենթակա՝ {total} ₾։ Սեղմեք կոճակը հաստատելու համար 👇",
   "marquee_item_1": "Պատվիրեք առցանց՝ վերցրեք խանութից",
-  "success_msg": "✅ Ձեր պատվերը ընդունված է։ Պատրաստ լինելուն պես կկապվենք ձեզ հետ։ Վերցնել՝ Ախալցխա, Իաձեի փ. 2ի։\n\nՇնորհակալություն։ 🙏"
+  "success_msg": "Պատրաստ է։ 🎉 Պատվերն ընդունված է, պատրաստ լինելուն պես կզանգենք։ Վերցնել՝ Ախալցխա, Իաձեի փ. 2ի։ Շնորհակալություն, որ մեզ հետ եք։ 🙏"
  },
  "tr": {
   "hero_subtitle": "Ürünleri seçin, AI danışmanımızla konuşun — siparişiniz mağazada sizi beklesin.",
@@ -138,7 +138,7 @@ const PICKUP_TEXTS = {
   "faq_quick_delivery": "Mağazadan teslim",
   "recap_intro": "Teşekkürler, {name}! Siparişiniz: {count} ürün, {zone}. Ödenecek: {total} ₾. Onaylamak için aşağıdaki düğmeye basın 👇",
   "marquee_item_1": "Online sipariş — mağazadan teslim",
-  "success_msg": "✅ Siparişiniz alındı! Hazır olunca sizinle iletişime geçeceğiz. Teslim: Ahaltsihe, Iadze Cd. 2i.\n\nBizi seçtiğiniz için teşekkürler! 🙏"
+  "success_msg": "Tamamdır! 🎉 Siparişinizi aldık, hazır olur olmaz sizi arayacağız. Teslim: Ahaltsihe, Iadze Cd. 2i. Bizi seçtiğiniz için teşekkürler! 🙏"
  },
  "zh": {
   "hero_subtitle": "选择商品，与我们的AI顾问聊天——订单将在店里等您。",
@@ -164,7 +164,7 @@ const PICKUP_TEXTS = {
   "faq_quick_delivery": "到店自提",
   "recap_intro": "谢谢，{name}！您的订单：{count}件商品，{zone}。应付：{total} ₾。点击下方按钮确认 👇",
   "marquee_item_1": "线上下单——到店自提",
-  "success_msg": "✅ 您的订单已收到！备好后我们会联系您。取货地址：阿哈尔齐赫，Iadze街2i号。\n\n感谢您的选择！🙏"
+  "success_msg": "搞定啦！🎉 订单已收到，备好后马上给您打电话。取货地址：阿哈尔齐赫，Iadze街2i号。感谢您的选择！🙏"
  }
 };
 if (MM_PICKUP_ONLY && typeof translations !== 'undefined') {
@@ -791,12 +791,12 @@ const MM_BANKS = [
     ['LIBERTY BANK', 'GE46LB0711133103178000']
 ];
 const MM_PAY_TX = {
-    ka: { cash: 'ნაღდი — მაღაზიაში', bank: 'საბანკო გადარიცხვა', ask: 'როგორ გადაიხდით?', head: 'საბანკო რეკვიზიტები (გადარიცხვისას მიუთითეთ თქვენი სახელი და ტელეფონი):' },
-    ru: { cash: 'Наличными в магазине', bank: 'Банковский перевод', ask: 'Как будете оплачивать?', head: 'Банковские реквизиты (в комментарии укажите имя и телефон):' },
-    en: { cash: 'Cash in store', bank: 'Bank transfer', ask: 'How would you like to pay?', head: 'Bank details (please add your name and phone in the comment):' },
-    hy: { cash: 'Կանխիկ խանութում', bank: 'Բանկային փոխանցում', ask: 'Ինչպե՞ս կվճարեք։', head: 'Բանկային տվյալներ (մեկնաբանության մեջ նշեք անունը և հեռախոսը)՝' },
-    tr: { cash: 'Mağazada nakit', bank: 'Banka havalesi', ask: 'Nasıl ödeyeceksiniz?', head: 'Banka bilgileri (açıklamaya ad ve telefon yazın):' },
-    zh: { cash: '到店付现金', bank: '银行转账', ask: '如何付款？', head: '银行信息（备注请写姓名和电话）：' }
+    ka: { cash: 'ნაღდი — მაღაზიაში', bank: 'საბანკო გადარიცხვა', ask: 'და ბოლო კითხვა 🙂 როგორ გინდათ გადახდა — მაღაზიაში ნაღდით თუ გადარიცხვით?', head: 'საბანკო რეკვიზიტები (გადარიცხვისას მიუთითეთ თქვენი სახელი და ტელეფონი):' },
+    ru: { cash: 'Наличными в магазине', bank: 'Банковский перевод', ask: 'И последний вопрос 🙂 Как вам удобнее оплатить — наличными в магазине или переводом?', head: 'Банковские реквизиты (в комментарии укажите имя и телефон):' },
+    en: { cash: 'Cash in store', bank: 'Bank transfer', ask: 'Last question 🙂 How would you like to pay — cash in store or bank transfer?', head: 'Bank details (please add your name and phone in the comment):' },
+    hy: { cash: 'Կանխիկ խանութում', bank: 'Բանկային փոխանցում', ask: 'Վերջին հարցը 🙂 Ինչպե՞ս եք ուզում վճարել՝ կանխիկ խանութում, թե՞ բանկային փոխանցմամբ։', head: 'Բանկային տվյալներ (մեկնաբանության մեջ նշեք անունը և հեռախոսը)՝' },
+    tr: { cash: 'Mağazada nakit', bank: 'Banka havalesi', ask: 'Son soru 🙂 Nasıl ödemek istersiniz — mağazada nakit mi, banka havalesi mi?', head: 'Banka bilgileri (açıklamaya ad ve telefon yazın):' },
+    zh: { cash: '到店付现金', bank: '银行转账', ask: '最后一个问题 🙂 您想怎么付款——到店付现金，还是银行转账？', head: '银行信息（备注请写姓名和电话）：' }
 };
 function mmPayTx() { return MM_PAY_TX[currentLang] || MM_PAY_TX.en; }
 function mmPayText(code) { return mmPayTx()[code]; }
