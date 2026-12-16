@@ -38,11 +38,31 @@
       fetch(MM_API + '/api/pinfo?lang=' + encodeURIComponent(lang))
         .then(function (r) { return r.json(); })
         .then(function (d) {
+          if (d && d.origins) mergeOrigins(d.origins);
           if (d && d.items) { setInfo(d.items); try { localStorage.setItem(key, JSON.stringify(d.items)); } catch (e) {} }
           if (d && d.pending > 0 && ++tries < 12) setTimeout(go, 7000); else ibusy[lang] = false;
         })
         .catch(function () { ibusy[lang] = false; });
     })();
+  }
+  // Страны происхождения от сервера (по названию, принятые владельцем, из проверенного списка). Дополняют products-origin.js
+  var LANGS6 = ['ka', 'en', 'ru', 'hy', 'tr', 'zh'];
+  function flagOf(c) { return String.fromCodePoint(127397 + c.charCodeAt(0), 127397 + c.charCodeAt(1)); }
+  function mergeOrigins(map) {
+    if (typeof PRODUCT_ORIGIN === 'undefined' || typeof COUNTRY_INFO === 'undefined') return;
+    var changed = false;
+    for (var n in map) {
+      var c = map[n];
+      if (!/^[A-Z]{2}$/.test(c)) continue;
+      if (!COUNTRY_INFO[c]) {
+        var info = { flag: flagOf(c) };
+        LANGS6.forEach(function (l) { try { info[l] = new Intl.DisplayNames([l], { type: 'region' }).of(c); } catch (e) {} });
+        info.en = info.en || c;
+        COUNTRY_INFO[c] = info;
+      }
+      if (PRODUCT_ORIGIN[n] !== c) { PRODUCT_ORIGIN[n] = c; changed = true; }
+    }
+    if (changed && typeof applyProductFilters === 'function' && typeof allProducts !== 'undefined' && allProducts && allProducts.length) { try { applyProductFilters(); } catch (e) {} }
   }
   function setInfo(items) {
     window.PRODUCT_INFO = items;

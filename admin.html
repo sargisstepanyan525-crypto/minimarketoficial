@@ -52,7 +52,9 @@ label.t{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--mut)}
 <p class="mut" style="margin:6px 0 0">В Telegram получат только те, кто нажал кнопку Telegram и START (так устроен Telegram). Остальным — зелёная кнопка WhatsApp в списке ниже.</p><p id="bmsg" class="warn"></p></div>
 <div id="slist"></div></div>
 <div id="prods" style="display:none">
-<div class="card" id="gbox"><b>🧾 Состав товаров</b><p class="mut" style="margin:4px 0 8px">ИИ подготовит черновик состава (как обычно пишет производитель). Клиентам он показывается только после «Принять».</p><div class="row"><button onclick="genPI()">🪄 Составить автоматически</button><button onclick="acceptAll()">✓ Принять все</button></div><p class="mut" id="gst" style="margin:6px 0 0"></p></div>
+<div class="card" id="gbox"><b>🧾 Состав товаров</b><p class="mut" style="margin:4px 0 8px">ИИ подготовит черновик состава (как обычно пишет производитель). Клиентам он показывается только после «Принять».</p><div class="row"><button onclick="genPI()">🪄 Составить автоматически</button><button onclick="acceptAll()">✓ Принять все</button></div><p class="mut" id="gst" style="margin:6px 0 0"></p>
+<hr style="border:0;border-top:1px solid #243258;margin:10px 0"><b>🌍 Страна происхождения</b><p class="mut" style="margin:4px 0 8px">Если страна есть в названии (например «სომხური») сайт ставит флаг сам. Для остальных ИИ предложит страну, клиентам она показывается только после «Принять».</p>
+<div class="row"><button onclick="genCD()">🌍 Определить страны</button><button onclick="acceptCD()">✓ Принять все страны</button></div><p class="mut" id="cst" style="margin:6px 0 0"></p></div>
 <button onclick="toggleAdd()" style="width:100%;margin-bottom:10px">➕ Добавить новый товар</button>
 <div id="addf" class="card" style="display:none"><b>Новый товар</b>
 <div style="height:8px"></div><input id="an" placeholder="Название товара">
@@ -156,6 +158,7 @@ function drawP(){var f=document.getElementById('f').value.toLowerCase(),h='';
   +'</div>'
   +'<details style="margin-top:8px"><summary class="mut" style="cursor:pointer">🧾 Состав'+((PI[p.name]||{}).composition?' ✓':(DR[p.name]?' 🪄':''))+'</summary>'
   +((DR[p.name]&&!(PI[p.name]||{}).composition)?'<div class="warn" style="margin-top:6px">🪄 Черновик ИИ (проверьте по упаковке): '+esc(DR[p.name])+'<div class="row" style="margin-top:6px"><button onclick="takeDR('+i+')">✓ Принять</button><button class="b" onclick="dropDR('+i+')">✕</button></div></div>':'')
+  +countryHtml(i,p)
   +'<label class="t">Состав (как написано на упаковке)<textarea id="pi2_'+i+'" rows="3" style="width:100%" placeholder="Например: пшеничная мука, вода, соль, дрожжи">'+esc((PI[p.name]||{}).composition||'')+'</textarea></label>'
   +'<button onclick="savePI('+i+')" style="margin-top:6px">Сохранить состав</button></details>'
   +'<div class="row" style="margin-top:8px">'+(p.added?'<label class="g" style="padding:9px 13px;border-radius:10px;background:#1f2c52">📷 Фото<input type="file" accept="image/*" style="display:none" onchange="chImg('+i+',this)"></label>':'')
@@ -163,6 +166,20 @@ function drawP(){var f=document.getElementById('f').value.toLowerCase(),h='';
  document.getElementById('plist').innerHTML=h||'<p class="mut">Ничего не найдено</p>'}
 var PI={};
 
+
+var CRU={AM:'Армения',RU:'Россия',TR:'Турция',GE:'Грузия',UA:'Украина',BY:'Беларусь',DE:'Германия',CN:'Китай',IT:'Италия',ES:'Испания',PL:'Польша',FR:'Франция',GR:'Греция',IR:'Иран',KZ:'Казахстан',AZ:'Азербайджан',IN:'Индия',US:'США',BG:'Болгария',RO:'Румыния',IL:'Израиль',EG:'Египет',BR:'Бразилия',GB:'Великобритания',CH:'Швейцария',NL:'Нидерланды',BE:'Бельгия',LT:'Литва',LV:'Латвия',EE:'Эстония',MD:'Молдова',UZ:'Узбекистан',TH:'Таиланд',VN:'Вьетнам',JP:'Япония',KR:'Корея',AT:'Австрия',RS:'Сербия',CZ:'Чехия',HU:'Венгрия'};
+var CD={drafts:{},detected:{},saved:{}};
+function flag(c){return c&&c.length==2?String.fromCodePoint(127397+c.charCodeAt(0),127397+c.charCodeAt(1)):''}
+function countryHtml(i,p){var sv=CD.saved[p.name]||'',det=CD.detected[p.name]||'',dr=CD.drafts[p.name]||'';
+ var o='<option value="">Авто'+(det&&!sv?' ('+flag(det)+' '+(CRU[det]||det)+')':'')+'</option><option value="-"'+(sv=='-'?' selected':'')+'>Не показывать</option>';
+ Object.keys(CRU).sort(function(x,y){return CRU[x]<CRU[y]?-1:1}).forEach(function(k){o+='<option value="'+k+'"'+(sv==k?' selected':'')+'>'+flag(k)+' '+CRU[k]+'</option>'});
+ return '<label class="t" style="margin-top:6px">Страна происхождения <select id="pc_'+i+'">'+o+'</select></label>'
+  +(dr&&!sv&&!det?'<div class="warn" style="margin-top:6px">🌍 Предположение ИИ (проверьте по упаковке): '+flag(dr)+' '+(CRU[dr]||dr)+'<div class="row" style="margin-top:6px"><button onclick="takeCD('+i+')">✓ Принять</button><button class="b" onclick="dropCD('+i+')">✕</button></div></div>':'')}
+function loadCD(){api('/api/admin/country_drafts').then(function(j){if(j.error)return;CD=j;var s=j.state||{},n=Object.keys(j.drafts||{}).length,e=document.getElementById('cst');if(e)e.textContent=(s.running?'⏳ Идёт определение: '+s.done+' из '+s.total+'. ':'')+'Со страной по названию: '+Object.keys(j.detected||{}).length+'. Предположений ИИ ждёт проверки: '+n;if(PR.length)drawP();if(s.running)setTimeout(loadCD,5000)}).catch(function(){})}
+function genCD(){api('/api/admin/country_gen',{}).then(function(j){if(j.error){alert(j.error);return}alert('Запущено. Подождите 1–2 минуты.');loadCD()})}
+function acceptCD(){if(!confirm('Принять ВСЕ предположения ИИ? Флаги сразу появятся у клиентов. Лучше сначала просмотреть.'))return;api('/api/admin/country_accept',{}).then(function(j){alert('Принято: '+(j.n||0));loadCD()})}
+function takeCD(i){api('/api/admin/country_accept',{names:[PR[i].name]}).then(function(){loadCD()})}
+function dropCD(i){api('/api/admin/country_reject',{name:PR[i].name}).then(function(){loadCD()})}
 var DR={};
 function loadDR(){api('/api/admin/pinfo_drafts').then(function(j){if(j.error)return;DR=j.drafts||{};var s=j.state||{},n=Object.keys(DR).length,e=document.getElementById('gst');if(e)e.textContent=(s.running?'⏳ Идёт составление: '+s.done+' из '+s.total+'. ':'')+'Черновиков ждёт проверки: '+n;if(PR.length)drawP();if(s.running)setTimeout(loadDR,5000)}).catch(function(){})}
 function genPI(){api('/api/admin/pinfo_gen',{}).then(function(j){if(j.error){alert(j.error);return}alert('Запущено. Подождите 1–3 минуты и обновите вкладку.');loadDR()})}
@@ -170,8 +187,8 @@ function acceptAll(){if(!confirm('Принять ВСЕ черновики? Он
 function takeDR(i){var n=PR[i].name;api('/api/admin/pinfo_accept',{names:[n]}).then(function(){loadPI();loadDR();setTimeout(load,300)})}
 function dropDR(i){api('/api/admin/pinfo_reject',{name:PR[i].name}).then(function(){loadDR();setTimeout(load,300)})}
 function loadPI(){fetch('/api/pinfo').then(function(r){return r.json()}).then(function(j){PI=j.items||{}}).catch(function(){})}
-loadPI();setTimeout(loadDR,500);
-function savePI(i){var p=PR[i];api('/api/admin/pinfo',{name:p.name,composition:document.getElementById('pi2_'+i).value}).then(function(j){if(j.error)alert(j.error);else{alert('Сохранено');loadPI()}})}
+loadPI();setTimeout(loadDR,500);setTimeout(loadCD,700);
+function savePI(i){var p=PR[i];api('/api/admin/pinfo',{name:p.name,composition:document.getElementById('pi2_'+i).value,country:document.getElementById('pc_'+i).value}).then(function(j){if(j.error)alert(j.error);else{alert('Сохранено');loadPI()}})}
 function saveP(i){var p=PR[i],v=document.getElementById('pp'+i).value;
  api('/api/admin/override',{name:p.name,price:v,stock:document.getElementById('pk'+i).value,soldout:document.getElementById('ps'+i).checked,hidden:document.getElementById('ph'+i).checked,sale:document.getElementById('pa'+i).value,sale_until:document.getElementById('pd'+i).value}).then(function(j){if(j.error)alert(j.error);load()})}
 function delP(i){var p=PR[i];if(!confirm((p.added?'Удалить навсегда: ':'Убрать с сайта: ')+p.name+'?'))return;api('/api/admin/remove',{name:p.name}).then(load)}
