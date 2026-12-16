@@ -1080,7 +1080,10 @@ class H(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.cors()
         self.end_headers()
-        self.wfile.write(raw)
+        try:
+            self.wfile.write(raw)
+        except (BrokenPipeError, ConnectionResetError):
+            pass  # клиент закрыл страницу или оборвал загрузку звука: это не ошибка
 
     def body(self, limit=40000):
         n = int(self.headers.get("Content-Length") or 0)
