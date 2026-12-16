@@ -72,3 +72,6 @@ html:not([data-theme="dark"]) .search-bar-wrapper i{color:#d4202a!important}
 .product-card details.comp summary::-webkit-details-marker{display:none}
 .product-card details.comp summary::before{content:"🧾 "}
 .product-card details.comp div{margin-top:4px;line-height:1.35;padding:6px 8px;border-radius:8px;background:rgba(245,184,46,.08)}
+
+.nare-stage.thinking .nare-face{box-shadow:0 0 0 3px #22d3ee,0 0 22px rgba(34,211,238,.75);animation:nareThink 1.4s ease-in-out infinite}
+@keyframes nareThink{50%{box-shadow:0 0 0 3px #22d3ee,0 0 10px rgba(34,211,238,.3)}}

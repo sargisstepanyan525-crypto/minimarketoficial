@@ -232,6 +232,7 @@
       // движения головы
       var sway = Math.sin((now - t0) / 2300) * 1.1 + (S.talking ? Math.sin(now / 420) * 1.3 * (0.4 + S.amp) : 0);
       var bob = Math.sin((now - t0) / 1900) * 1.6 + (S.talking ? Math.sin(now / 310) * 1.4 * S.amp : 0);
+      if (S.thinking && !S.talking) { sway = -3.2 + Math.sin(now / 650) * 1.2; bob = Math.sin(now / 480) * 1.4; }
       f.c.style.transform = 'rotate(' + sway.toFixed(2) + 'deg) translateY(' + bob.toFixed(2) + 'px)';
     });
     // если окно закрыли — замолчать
@@ -265,6 +266,18 @@
         if (sender === 'bot') speak(text);
       };
     }
+    ['faq-messages', 'ai-messages-box'].forEach(function (id) {
+      var box = document.getElementById(id);
+      if (!box) return;
+      new MutationObserver(function () {
+        var th = !!box.querySelector('.typing-bubble');
+        if (th === !!S['th_' + id]) return;
+        S['th_' + id] = th;
+        S.thinking = !!(S['th_faq-messages'] || S['th_ai-messages-box']);
+        faces.forEach(function (f) { f.wrap.classList.toggle('thinking', S.thinking); f.status.textContent = S.thinking ? '…' : ''; });
+        if (S.thinking) stop();
+      }).observe(box, { childList: true });
+    });
     raf = requestAnimationFrame(loop);
     document.addEventListener('visibilitychange', function () { if (document.hidden) stop(); });
   }
