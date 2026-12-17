@@ -1,0 +1,18 @@
+/* Строгий официальный стиль (включается кнопкой «Строгий вид»). Без анимаций, без ярких цветов. */
+html.official{
+  --ink:#1f2a44; --ink-soft:#5a6475;
+  --brass:#1f3c6e; --brass-dark:#16294d; --brass-light:#e9edf5;
+  --teal:#1f3c6e; --teal-dark:#16294d; --teal-light:#e9edf5;
+  --ivory:#f3f4f6; --surface:#ffffff; --surface-border:#cfd4dc;
+}
+html.official body{background:#f3f4f6!important;color:#1f2a44!important;font-family:"PT Serif",Georgia,"Times New Roman",serif!important}
+html.official h1,html.official h2,html.official h3,html.official .hero-title{font-family:Georgia,"Times New Roman",serif!important;font-weight:700!important;letter-spacing:0!important}
+html.official .hero-section{background:#1f3c6e!important;border-bottom:4px solid #a9b4c8}
+html.official .hero-section::before,html.official .hero-section::after{display:none!important}
+html.official .hero-title .accent-word,html.official .hero-title em{background:none!important;-webkit-text-fill-color:#fff!important;color:#fff!important;font-style:normal!important}
+html.official .product-card,html.official .poster-section,html.official .modal,html.official .modal-content{background:#fff!important;border:1px solid #cfd4dc!important;border-radius:2px!important;box-shadow:none!important}
+html.official button,html.official .btn,html.official .primary-btn{border-radius:2px!important;box-shadow:none!important;background-image:none!important}
+html.official .sale-badge{background:#5a6475!important;color:#fff!important}
+html.official *{animation:none!important;transition:none!important;text-shadow:none!important}
+html.official canvas.snow,html.official #snow,html.official .snowflake{display:none!important}
+#official-toggle{position:fixed;left:10px;bottom:10px;z-index:9999;font:13px Georgia,serif;padding:7px 12px;border:1px solid #1f3c6e;background:#fff;color:#1f3c6e;border-radius:2px;cursor:pointer}
