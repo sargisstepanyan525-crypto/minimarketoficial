@@ -1,45 +1,35 @@
-/* Строгий официальный стиль в духе сайтов госорганов: белый фон, синяя полоса меню, плоские блоки, без украшений. */
+/* Тёплый светлый стиль: кремовый фон, зелёные акценты, мягкие карточки. */
 html.official{
-  --ink:#1a1a1a; --ink-soft:#555b66;
-  --brass:#1b3f7a; --brass-dark:#12295a; --brass-light:#e8eef8;
-  --teal:#1b3f7a; --teal-dark:#12295a; --teal-light:#e8eef8;
-  --ivory:#ffffff; --surface:#ffffff; --surface-border:#c9cfd8;
-  --text-muted:#555b66;
+  --ink:#2b2a26; --ink-soft:#6b675c;
+  --brass:#2f7d4f; --brass-dark:#25663f; --brass-light:#e6f2ea;
+  --teal:#2f7d4f; --teal-dark:#25663f; --teal-light:#e6f2ea;
+  --ivory:#fbf6ea; --surface:#fffdf7; --surface-border:#e6dcc3; --text-muted:#6b675c;
 }
-html.official, html.official body{background:#fff!important;color:#1a1a1a!important;font-family:"PT Sans",Arial,Helvetica,sans-serif!important}
-html.official *{animation:none!important;transition:none!important;text-shadow:none!important;box-shadow:none!important;background-image:none!important}
-html.official *,html.official *::before,html.official *::after{border-radius:0!important}
-html.official a{color:#1b3f7a}
-/* верхняя шапка */
-html.official .main-header{background:#fff!important;border-top:6px solid #1b3f7a!important;border-bottom:1px solid #c9cfd8!important;position:static!important}
-html.official .brand-name{color:#12295a!important;font-weight:700!important;letter-spacing:.5px!important;text-transform:uppercase}
-html.official .brand-tagline{color:#555b66!important}
-html.official input,html.official select,html.official textarea{background:#fff!important;border:1px solid #8d97a8!important;color:#1a1a1a!important}
-/* синяя полоса, как главное меню */
-html.official .trust-strip{background:#1b3f7a!important;color:#fff!important;border:0!important}
-html.official .trust-strip *{color:#fff!important}
-/* первый экран */
-html.official .hero-section{background:#fff!important;color:#1a1a1a!important;border-bottom:1px solid #c9cfd8!important}
+html.official,html.official body{background:#fbf6ea!important;color:#2b2a26!important;font-family:"Segoe UI",Roboto,Arial,sans-serif!important}
+html.official *{animation:none!important;text-shadow:none!important;background-image:none!important}
+html.official .main-header{background:#fffdf7!important;border-bottom:1px solid #e6dcc3!important}
+html.official .brand-name{color:#25663f!important;font-weight:800!important}
+html.official .brand-tagline{color:#8a8472!important}
+html.official input,html.official select,html.official textarea{background:#fff!important;border:1px solid #e0d5b8!important;border-radius:12px!important;color:#2b2a26!important}
+html.official .trust-strip{background:#e6f2ea!important;color:#25663f!important;border:0!important}
+html.official .trust-strip *{color:#25663f!important}
+html.official .hero-section{background:#f3ead3!important;color:#2b2a26!important}
 html.official .hero-section::before,html.official .hero-section::after{display:none!important}
-html.official .hero-copy{border-left:6px solid #1b3f7a;padding-left:18px}
-html.official .hero-title,html.official .hero-title *{color:#12295a!important;-webkit-text-fill-color:#12295a!important;background:none!important;font-family:"PT Serif",Georgia,serif!important;font-style:normal!important;font-weight:700!important}
-html.official .hero-subtitle,html.official .hero-features,html.official .hero-features *{color:#333!important}
-html.official .hero-badge{background:#e8eef8!important;color:#12295a!important;border:1px solid #c9cfd8!important}
-html.official .hero-ticket{background:#f3f5f9!important;border:1px solid #c9cfd8!important;color:#1a1a1a!important}
-html.official .hero-ticket *{color:#1a1a1a!important}
-/* заголовки разделов */
-html.official h2,html.official h3{font-family:"PT Serif",Georgia,serif!important;color:#12295a!important;font-weight:700!important}
-html.official h2{border-bottom:2px solid #1b3f7a;padding-bottom:6px}
-/* карточки и кнопки */
-html.official .product-card{background:#fff!important;border:1px solid #c9cfd8!important}
-html.official .product-card:hover{border-color:#1b3f7a!important;transform:none!important}
-html.official button,html.official .cart-btn,html.official .primary-btn,html.official .btn{background:#1b3f7a!important;color:#fff!important;border:1px solid #12295a!important}
-html.official .cart-btn *,html.official button *{color:inherit!important}
-html.official .lang-btn,html.official .theme-toggle-btn{background:#fff!important;color:#1b3f7a!important;border:1px solid #1b3f7a!important}
-html.official .lang-btn.active{background:#1b3f7a!important;color:#fff!important}
-html.official .sale-badge,html.official .cart-badge{background:#555b66!important;color:#fff!important}
-html.official .poster-section,html.official .intl-banner{background:#f3f5f9!important;color:#12295a!important;border:1px solid #c9cfd8!important}
-html.official footer{background:#e9ecf1!important;color:#333!important;border-top:4px solid #1b3f7a}
-html.official footer *{color:#333!important}
+html.official .hero-title,html.official .hero-title *{color:#25663f!important;-webkit-text-fill-color:#25663f!important;background:none!important;font-style:normal!important}
+html.official .hero-subtitle,html.official .hero-features,html.official .hero-features *{color:#4a463c!important}
+html.official .hero-badge{background:#fff!important;color:#25663f!important;border:1px solid #e0d5b8!important;border-radius:20px!important}
+html.official .hero-ticket{background:#fffdf7!important;border:1px solid #e6dcc3!important;border-radius:16px!important;color:#2b2a26!important;box-shadow:0 2px 8px rgba(120,100,50,.08)!important}
+html.official .hero-ticket *{color:#2b2a26!important}
+html.official h2,html.official h3{color:#25663f!important}
+html.official .product-card{background:#fffdf7!important;border:1px solid #e6dcc3!important;border-radius:16px!important;box-shadow:0 2px 8px rgba(120,100,50,.08)!important}
+html.official button,html.official .cart-btn,html.official .primary-btn,html.official .btn{background:#2f7d4f!important;color:#fff!important;border:0!important;border-radius:12px!important}
+html.official button *{color:inherit!important}
+html.official .lang-btn,html.official .theme-toggle-btn{background:#fff!important;color:#25663f!important;border:1px solid #e0d5b8!important}
+html.official .lang-btn.active{background:#2f7d4f!important;color:#fff!important}
+html.official .sale-badge{background:#d9822b!important;color:#fff!important}
+html.official .cart-badge{background:#d9822b!important;color:#fff!important}
+html.official .poster-section,html.official .intl-banner{background:#f3ead3!important;color:#25663f!important;border:1px solid #e6dcc3!important;border-radius:14px!important}
+html.official footer{background:#f3ead3!important;color:#4a463c!important}
+html.official footer *{color:#4a463c!important}
 html.official canvas.snow,html.official #snow,html.official .snowflake{display:none!important}
-#official-toggle{position:fixed;left:10px;bottom:10px;z-index:9999;font:13px Arial,sans-serif;padding:7px 12px;border:1px solid #1b3f7a;background:#fff;color:#1b3f7a;cursor:pointer}
+#official-toggle{position:fixed;left:10px;bottom:10px;z-index:9999;font:13px Arial,sans-serif;padding:7px 12px;border:1px solid #2f7d4f;border-radius:12px;background:#fff;color:#2f7d4f;cursor:pointer}
