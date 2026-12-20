@@ -1,0 +1,90 @@
+/* MINI MARKET — новый дизайн «Свежий рынок»: бумажный фон, чёрный шрифт, один акцент (томат). Совсем не похож на прежний. */
+:root{
+  --ink:#141414; --ink-soft:#6a665e;
+  --brass:#ff5a36; --brass-dark:#d9411f; --brass-light:#ffe9e2;
+  --teal:#ff5a36; --teal-dark:#d9411f; --teal-light:#ffe9e2;
+  --ivory:#f4f0e6; --surface:#fffdf8; --surface-border:#141414; --text-muted:#6a665e;
+}
+:root[data-theme="dark"]{
+  --ink:#f4f0e6; --ink-soft:#a9a496; --ivory:#141414; --surface:#1e1e1c; --surface-border:#f4f0e6; --text-muted:#a9a496;
+  --brass-light:#3a1d14; --teal-light:#3a1d14;
+}
+html,body{background:var(--ivory)!important;color:var(--ink)!important;font-family:"Helvetica Neue",Helvetica,Arial,"Noto Sans Georgian","Noto Sans Armenian",sans-serif!important}
+*{animation:none!important;text-shadow:none!important}
+*,*::before,*::after{border-radius:0!important}
+.main-header *,.product-card *{box-shadow:none!important}
+
+/* верхние служебные ссылки — тонкая чёрная лента */
+.version-switch,.phone-link{color:var(--ink)!important}
+/* шапка: чёрная плашка, название крупно */
+.main-header{background:#141414!important;border:0!important;border-bottom:6px solid #ff5a36!important;position:sticky!important;top:0;z-index:50}
+.main-header *{color:#f4f0e6!important}
+.brand-name{font-size:22px!important;font-weight:900!important;letter-spacing:2px!important;text-transform:uppercase}
+.brand-tagline{color:#ff5a36!important;font-weight:700!important;letter-spacing:3px!important}
+.main-header input,.main-header select{background:#f4f0e6!important;color:#141414!important;border:2px solid #f4f0e6!important}
+.main-header input::placeholder{color:#6a665e!important}
+.main-header option{color:#141414!important}
+.theme-toggle-btn{background:transparent!important;border:2px solid #f4f0e6!important}
+
+/* лента преимуществ — бегущая строка томатного цвета */
+.trust-strip{background:#ff5a36!important;border:0!important}
+.trust-strip,.trust-strip *{color:#141414!important;font-weight:800!important;text-transform:uppercase;letter-spacing:1px;font-size:12px!important}
+
+/* первый экран: вместо большого блока — плакатный заголовок */
+.hero-section{background:var(--ivory)!important;padding:28px 0 8px!important;border:0!important}
+.hero-section::before,.hero-section::after{display:none!important}
+.hero-grid{display:block!important}
+.hero-ticket,.hero-features,.hero-badge,.hero-subtitle{display:none!important}
+.hero-title,.hero-title *{color:var(--ink)!important;-webkit-text-fill-color:var(--ink)!important;background:none!important;font-style:normal!important;font-weight:900!important;text-transform:uppercase;letter-spacing:-1px;line-height:.95!important;font-size:clamp(34px,10vw,76px)!important}
+.hero-title{border-bottom:6px solid #141414;padding-bottom:14px}
+.hero-title .accent-word,.hero-title em{background:#ff5a36!important;-webkit-text-fill-color:#141414!important;padding:0 8px}
+
+/* плакат с флагами — сжатая лента */
+.poster-section{padding:0 16px!important;margin:16px auto!important}
+.intl-banner{background:#141414!important;color:#f4f0e6!important;border:0!important}
+.intl-banner *{color:#f4f0e6!important}
+.intl-banner .intl-title b,.intl-pill{color:#ff5a36!important}
+
+/* каталог */
+.grid-console{display:none!important}
+.category-filter{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto;gap:0!important;border-top:2px solid #141414;border-bottom:2px solid #141414;margin:12px 0!important;padding:0!important}
+.category-chip{flex:0 0 auto;background:transparent!important;color:var(--ink)!important;border:0!important;border-right:2px solid #141414!important;padding:12px 16px!important;font-weight:800!important;text-transform:uppercase;font-size:12px!important;letter-spacing:.5px}
+.category-chip.active{background:#141414!important;color:#f4f0e6!important}
+.category-chip *{color:inherit!important}
+
+/* сетка: 2 колонки, плотные плитки с рамкой */
+.product-grid{display:grid!important;grid-template-columns:repeat(2,1fr)!important;gap:0!important;border-top:2px solid #141414;border-left:2px solid #141414}
+@media(min-width:760px){.product-grid{grid-template-columns:repeat(4,1fr)!important}}
+.product-card{display:flex!important;flex-direction:column!important;position:relative;background:var(--surface)!important;border:0!important;border-right:2px solid #141414!important;border-bottom:2px solid #141414!important;padding:10px!important;margin:0!important;transform:none!important}
+.product-card:hover{background:#ffe9e2!important}
+.product-img-wrapper{background:#fff!important;border:0!important;aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;overflow:hidden;margin-bottom:8px}
+.product-img-wrapper img{max-width:100%;max-height:100%;object-fit:contain}
+.product-title{color:var(--ink)!important;font-weight:800!important;font-size:14px!important;text-align:left!important;line-height:1.2;min-height:34px}
+.product-price{color:var(--ink)!important;font-weight:900!important;font-size:20px!important}
+.product-price span{color:#d9411f!important}
+.product-footer{display:flex!important;flex-direction:column!important;gap:6px;margin-top:auto}
+.add-to-cart-btn{background:#141414!important;color:#f4f0e6!important;border:0!important;padding:10px!important;font-weight:800!important;text-transform:uppercase;font-size:12px!important;width:100%;letter-spacing:.5px}
+.add-to-cart-btn:hover{background:#ff5a36!important;color:#141414!important}
+.add-to-cart-btn:disabled{background:#bdb8ac!important;color:#fff!important}
+.qty-stepper{border:2px solid #141414!important;background:transparent!important;display:flex;justify-content:space-between;align-items:center;margin:6px 0!important}
+.qty-btn{background:transparent!important;color:var(--ink)!important;border:0!important;font-weight:900!important}
+.qty-value{color:var(--ink)!important;font-weight:800!important}
+.favorite-btn{background:#f4f0e6!important;border:2px solid #141414!important;color:#141414!important}
+.favorite-btn.active{background:#ff5a36!important}
+.product-card details.comp{color:var(--ink-soft)!important}
+
+/* корзина — плавающая кнопка внизу */
+.cart-btn{position:fixed!important;right:12px;bottom:14px;z-index:60;background:#ff5a36!important;color:#141414!important;border:3px solid #141414!important;padding:10px 16px!important;font-weight:900!important}
+.cart-btn *{color:#141414!important}
+.cart-badge{background:#141414!important;color:#f4f0e6!important}
+
+/* модальные окна и подвал */
+.modal-card,.modal-content{background:var(--surface)!important;color:var(--ink)!important;border:3px solid #141414!important}
+.modal-header{background:#141414!important}
+.modal-header *{color:#f4f0e6!important}
+.main-footer{background:#141414!important;color:#f4f0e6!important;border-top:6px solid #ff5a36!important;margin-top:40px}
+.main-footer *{color:#f4f0e6!important}
+.footer-heading{text-transform:uppercase;letter-spacing:2px;color:#ff5a36!important}
+.iban-card{background:transparent!important;border:2px solid #f4f0e6!important}
+.sale-badge{background:#ff5a36!important;color:#141414!important;font-weight:900!important}
+canvas.snow,#snow,.snowflake{display:none!important}

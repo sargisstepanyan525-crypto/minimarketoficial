@@ -3,11 +3,24 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>MINI MARKET | ძველი ვერსია</title>
+<title>MINI MARKET | ონლაინ მაღაზია ახალციხეში</title>
+<meta name="description" content="Mini Market - ონლაინ მაღაზია ახალციხეში AI კონსულტანტით. შეუკვეთეთ ონლაინ და წაიღეთ მაღაზიიდან უფასოდ.">
+<meta property="og:title" content="MINI MARKET | ონლაინ მაღაზია ახალციხეში">
+<meta property="og:description" content="შეუკვეთეთ AI კონსულტანტთან ერთად - შეუკვეთეთ ონლაინ და წაიღეთ მაღაზიიდან უფასოდ.">
+<meta property="og:type" content="website">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:image" content="https://onlineminimarket.duckdns.org/og-logo.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;500;600;700;800;900&family=Noto+Sans+SC:wght@400;500;700;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-<link rel="stylesheet" href="style-old.css">
+<link rel="stylesheet" href="style.css?v=20261213">
+<link rel="stylesheet" href="holidays.css?v=20261206">
+<link rel="stylesheet" href="theme.css?v=10">
 
-<!-- Google Analytics 4 (Measurement ID: G-XNJV1GVPQS) -->
+<!-- Google Analytics 4 (Measurement ID: G-XNJV1GVPQS). Enable weekly/monthly
+     visitor-count emails under GA's own Admin -> Insights -> "Email me updates". -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-XNJV1GVPQS"></script>
 <script>
     window.dataLayer = window.dataLayer || [];
@@ -15,19 +28,35 @@
     gtag('js', new Date());
     gtag('config', 'G-XNJV1GVPQS');
 </script>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0a1240">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mini Market">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
 <body>
 
 <div class="top-announcement-bar">
     <div class="container announcement-content">
         <div class="store-working-hours">
-            <i class="fa-regular fa-clock"></i> სამუშაო საათები: 10:00 - 18:00
+            <i class="fa-regular fa-clock"></i> <span data-i18n="hours_label">სამუშაო საათები: 10:00 - 17:00</span>
         </div>
         <div class="header-phones">
-            <span class="phone-label">დარეკეთ:</span>
+            <span class="phone-label" data-i18n="call_label">დარეკეთ:</span>
             <a href="tel:+995500224822" class="phone-link"><i class="fa-solid fa-phone"></i> 500 22 48 22</a>
             <span class="phone-divider">|</span>
+            <a href="track.html" class="phone-link version-switch">📦 <span id="track-link-text">შეკვეთის სტატუსი</span></a>
+            <span class="phone-divider">|</span>
             <a href="index.html" class="phone-link version-switch">ახალი ვერსია</a>
+        </div>
+        <div class="lang-switch" id="lang-switch">
+            <button type="button" class="lang-btn" data-lang="ka">GE</button>
+            <button type="button" class="lang-btn" data-lang="en">EN</button>
+            <button type="button" class="lang-btn" data-lang="ru">RU</button>
+            <button type="button" class="lang-btn" data-lang="hy">AM</button>
+            <button type="button" class="lang-btn" data-lang="tr">TR</button>
+            <button type="button" class="lang-btn" data-lang="zh">CN</button>
         </div>
     </div>
 </div>
@@ -35,17 +64,28 @@
 <header class="main-header">
     <div class="container header-wrapper">
         <a href="#" class="brand-logo">
-            <div class="logo-icon"><i class="fa-solid fa-basket-shopping"></i></div>
+            <div class="logo-icon" style="background:none;border:none;box-shadow:none;width:48px;height:48px;padding:0;overflow:hidden"><img src="logo.png" alt="Mini Market" width="48" height="48" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block"></div>
             <div>
                 <div class="brand-name">MINI MARKET</div>
-                <div class="brand-tagline">ახალციხე</div>
+                <div class="brand-tagline" data-i18n="brand_tagline">ახალციხე</div>
             </div>
         </a>
 
         <div class="search-bar-wrapper">
             <i class="fa-solid fa-magnifying-glass search-icon"></i>
-            <input type="text" id="search-input" placeholder="მოძებნეთ პროდუქტი...">
+            <input type="text" id="search-input" placeholder="მოძებნეთ პროდუქტი..." data-i18n-placeholder="search_placeholder">
         </div>
+
+        <select id="sort-select" class="sort-select" aria-label="Sort products">
+            <option value="default" data-i18n="sort_default">სორტირება</option>
+            <option value="name" data-i18n="sort_name">სახელით (ა-ჰ)</option>
+            <option value="price_low" data-i18n="sort_price_low">ფასი: დაბლიდან მაღლა</option>
+            <option value="price_high" data-i18n="sort_price_high">ფასი: მაღლიდან დაბლა</option>
+        </select>
+
+        <button id="theme-toggle-btn" class="theme-toggle-btn" type="button" aria-label="Toggle dark mode">
+            <i class="fa-solid fa-moon"></i>
+        </button>
 
         <button id="open-cart-btn" class="cart-btn" type="button">
             <div class="cart-icon-wrapper">
@@ -57,32 +97,81 @@
     </div>
 </header>
 
-<section class="hero-section">
-    <div class="container">
-        <div class="hero-badge"><i class="fa-solid fa-robot"></i> შეკვეთა AI კონსულტანტთან ერთად</div>
-        <h1 class="hero-title">ყველა საჭირო პროდუქტი,<br>სახლიდან გაუსვლელად</h1>
-        <p class="hero-subtitle">სწრაფი მიწოდება ახალციხესა და მიმდებარე სოფლებში</p>
+<div class="trust-strip">
+    <div class="container trust-strip-inner">
+        <span class="trust-rotator">
+            <span class="trust-item" data-i18n="marquee_item_1">სწრაფი მიწოდება 1-2 საათში</span>
+            <span class="trust-item" data-i18n="marquee_item_2">Nare AI 24/7</span>
+            <span class="trust-item" data-i18n="marquee_item_3">დაცული და მარტივი შეკვეთა</span>
+            <span class="trust-item" data-i18n="marquee_item_4">პირველი ასეთი სერვისი ახალციხეში</span>
+        </span>
+    </div>
+</div>
 
-        <div class="hero-features">
-            <div class="feature-item">
-                <i class="fa-solid fa-truck-fast"></i>
-                <div><strong>სწრაფი მიწოდება</strong><br><small>1-2 საათში ადგილზე</small></div>
-            </div>
-            <div class="feature-item">
-                <i class="fa-solid fa-comments"></i>
-                <div><strong>AI კონსულტანტი</strong><br><small>დაგეხმარებათ შეკვეთაში</small></div>
-            </div>
-            <div class="feature-item">
-                <i class="fa-solid fa-shield-halved"></i>
-                <div><strong>დაცული შეკვეთა</strong><br><small>უსაფრთხო და მარტივი</small></div>
+<section class="hero-section">
+    <div class="container hero-grid">
+        <div class="hero-copy">
+            <div class="hero-badge"><i class="fa-solid fa-robot"></i> <span data-i18n="hero_badge">შეკვეთა AI კონსულტანტთან ერთად</span></div>
+            <h1 class="hero-title" data-i18n="hero_title" data-i18n-html="true">ეზოში შემოსული<br>პატარა მარკეტი</h1>
+            <p class="hero-subtitle" data-i18n="hero_subtitle">აირჩიეთ პროდუქტი, დაელაპარაკეთ ჩვენს AI კონსულტანტს — და კურიერი უკვე გზაშია.</p>
+
+            <div class="hero-features">
+                <div class="feature-item">
+                    <span class="feature-label"><i class="fa-solid fa-truck-fast"></i> <span data-i18n="feature_delivery_label">სწრაფი მიწოდება</span></span>
+                    <span class="feature-leader"></span>
+                    <span class="feature-value" data-i18n="feature_delivery_value">1–2 სთ</span>
+                </div>
+                <div class="feature-item">
+                    <span class="feature-label"><i class="fa-solid fa-comments"></i> <span data-i18n="feature_ai_label">AI კონსულტანტი</span></span>
+                    <span class="feature-leader"></span>
+                    <span class="feature-value" data-i18n="feature_ai_value">24/7</span>
+                </div>
+                <div class="feature-item">
+                    <span class="feature-label"><i class="fa-solid fa-shield-halved"></i> <span data-i18n="feature_secure_label">დაცული შეკვეთა</span></span>
+                    <span class="feature-leader"></span>
+                    <span class="feature-value" data-i18n="feature_secure_value">✓</span>
+                </div>
             </div>
         </div>
+
+        <aside class="hero-ticket" aria-hidden="true">
+            <div class="ticket-heading" data-i18n="ticket_heading">დღევანდელი ინფო</div>
+            <div class="ticket-row"><span data-i18n="ticket_hours_label">მუშაობის საათები</span><span data-i18n="ticket_hours_value">10:00–17:00</span></div>
+            <div class="ticket-row"><span data-i18n="ticket_zone_label">მიწოდების ზონა</span><span data-i18n="ticket_zone_value">ქალაქი / სოფელი</span></div>
+            <div class="ticket-row"><span data-i18n="ticket_fee_label">მიწოდების ღირებულება</span><span data-i18n="ticket_fee_value">3–20 ₾</span></div>
+            <div class="ticket-row"><span data-i18n="ticket_free_label">250 ₾-ზე მეტ შეკვეთაზე</span><span data-i18n="ticket_free_value">უფასო</span></div>
+            <div class="ticket-barcode"></div>
+        </aside>
     </div>
+</section>
+<section class="poster-section">
+  <div class="intl-banner">
+    <div class="intl-title">INTERNATIONAL <b>GROCERY</b></div>
+    <div class="intl-pill">MINI MARKET</div>
+    <div class="intl-sub">საერთაშორისო პროდუქტები • Международные продукты • Միջազգային մթերք</div>
+    <div class="intl-from">PRODUCTS FROM</div>
+    <div class="pf-grid"><div class="pf"><span>🇬🇪</span><small>Georgia</small></div><div class="pf"><span>🇦🇲</span><small>Armenia</small></div><div class="pf"><span>🇷🇺</span><small>Russia</small></div><div class="pf"><span>🇺🇦</span><small>Ukraine</small></div><div class="pf"><span>🇦🇿</span><small>Azerbaijan</small></div><div class="pf"><span>🇮🇷</span><small>Iran</small></div><div class="pf"><span>🇰🇿</span><small>Kazakhstan</small></div><div class="pf"><span>🇹🇲</span><small>Turkmenistan</small></div><div class="pf"><span>🇺🇿</span><small>Uzbekistan</small></div><div class="pf"><span>🇧🇾</span><small>Belarus</small></div><div class="pf"><span>🇨🇳</span><small>China</small></div><div class="pf"><span>🇯🇵</span><small>Japan</small></div><div class="pf"><span>🇺🇸</span><small>USA</small></div><div class="pf"><span>🇮🇹</span><small>Italy</small></div><div class="pf"><span>🇩🇪</span><small>Germany</small></div><div class="pf"><span>🇫🇷</span><small>France</small></div><div class="pf"><span>🇪🇸</span><small>Spain</small></div><div class="pf"><span>🇬🇷</span><small>Greece</small></div><div class="pf"><span>🇧🇬</span><small>Bulgaria</small></div><div class="pf"><span>🇷🇴</span><small>Romania</small></div><div class="pf"><span>🇵🇱</span><small>Poland</small></div><div class="pf"><span>🇳🇱</span><small>Netherlands</small></div><div class="pf"><span>🇱🇹</span><small>Lithuania</small></div><div class="pf"><span>🇦🇪</span><small>UAE</small></div></div>
+    <div class="intl-foot"><span>onlineminimarket.duckdns.org</span><span>☎ +995 500 22 48 22 · +995 555 73 88 91</span></div>
+  </div>
 </section>
 
 <main class="container">
+    <div class="grid-console" aria-live="polite"><span class="gc-prompt">$</span> <span class="gc-cmd">ls ./products</span> <span class="gc-flag">--found</span> <span class="gc-count" id="product-count">...</span><span class="gc-cursor">_</span></div>
+    <div class="category-filter">
+        <button type="button" class="category-chip active" data-category="all"><i class="fa-solid fa-grip"></i> <span data-i18n="cat_all">ყველა</span></button>
+        <button type="button" class="category-chip" data-category="favorites"><i class="fa-solid fa-heart"></i> <span data-i18n="cat_favorites">ფავორიტები</span></button>
+        <button type="button" class="category-chip" data-category="drinks"><i class="fa-solid fa-bottle-water"></i> <span data-i18n="cat_drinks">სასმელები</span></button>
+        <button type="button" class="category-chip" data-category="meat_dairy"><i class="fa-solid fa-drumstick-bite"></i> <span data-i18n="cat_meat_dairy">ხორცი და რძის ნაწარმი</span></button>
+        <button type="button" class="category-chip" data-category="sweets"><i class="fa-solid fa-cookie"></i> <span data-i18n="cat_sweets">ტკბილეული და სნექები</span></button>
+        <button type="button" class="category-chip" data-category="spices"><i class="fa-solid fa-mortar-pestle"></i> <span data-i18n="cat_spices">სუნელები</span></button>
+        <button type="button" class="category-chip" data-category="household"><i class="fa-solid fa-broom"></i> <span data-i18n="cat_household">საყოფაცხოვრებო</span></button>
+        <button type="button" class="category-chip" data-category="pantry"><i class="fa-solid fa-jar"></i> <span data-i18n="cat_pantry">სურსათი</span></button>
+    </div>
     <div id="product-list" class="product-grid">
-        <p style="grid-column:1/-1; text-align:center; padding: 40px; color:#888;">იტვირთება...</p>
+        <div class="skeleton-card"><div class="skeleton-block img"></div><div class="skeleton-block line"></div><div class="skeleton-block line short"></div><div class="skeleton-block pill"></div></div>
+        <div class="skeleton-card"><div class="skeleton-block img"></div><div class="skeleton-block line"></div><div class="skeleton-block line short"></div><div class="skeleton-block pill"></div></div>
+        <div class="skeleton-card"><div class="skeleton-block img"></div><div class="skeleton-block line"></div><div class="skeleton-block line short"></div><div class="skeleton-block pill"></div></div>
+        <div class="skeleton-card"><div class="skeleton-block img"></div><div class="skeleton-block line"></div><div class="skeleton-block line short"></div><div class="skeleton-block pill"></div></div>
     </div>
 </main>
 
@@ -90,16 +179,16 @@
     <div class="container">
         <div class="footer-content">
             <div class="footer-col">
-                <h4 class="footer-heading">კონტაქტი</h4>
+                <h4 class="footer-heading" data-i18n="footer_contact_heading">კონტაქტი</h4>
                 <ul class="footer-contact-list">
                     <li><i class="fa-solid fa-location-dot"></i> ახალციხე, იაძის ქუჩა #2ი</li>
                     <li><i class="fa-solid fa-phone"></i> +995 500 22 48 22</li>
-                    <li><i class="fa-regular fa-clock"></i> ყოველდღე 10:00 - 18:00</li>
+                    <li><i class="fa-regular fa-clock"></i> <span data-i18n="footer_hours">ყოველდღე 10:00 - 17:00</span></li>
                 </ul>
             </div>
 
             <div class="footer-col">
-                <h4 class="footer-heading">საბანკო რეკვიზიტები</h4>
+                <h4 class="footer-heading" data-i18n="footer_bank_heading">საბანკო რეკვიზიტები</h4>
                 <div class="iban-card">
                     <span class="iban-title">ლიბერთი ბანკი (LIBERTY BANK)</span>
                     <div class="iban-code-box">
@@ -111,8 +200,8 @@
         </div>
         <div class="footer-bottom">
             <div class="container">
-                <p>© 2026 MINI MARKET. ყველა უფლება დაცულია. · <a href="index.html">ახალი ვერსია</a></p>
-                <p class="footer-credit">შექმნილია <a href="https://stepit.duckdns.org" target="_blank" rel="noopener">STEPANYAN IT GROUP</a>-ის მიერ</p>
+                <p>© 2026 MINI MARKET. <span data-i18n="footer_copy_text">ყველა უფლება დაცულია.</span> · <a href="index.html">ახალი ვერსია</a></p>
+                <p class="footer-credit" data-i18n="footer_credit" data-i18n-html="true">შექმნილია <a href="https://stepit.duckdns.org" target="_blank" rel="noopener">STEPANYAN IT GROUP</a>-ის მიერ</p>
             </div>
         </div>
     </div>
@@ -123,28 +212,30 @@
     <div class="modal-card">
         <div class="modal-header">
             <div class="modal-title">
-                <i class="fa-solid fa-robot"></i> AI ასისტენტი - შეკვეთის გაფორმება
+                <i class="fa-solid fa-robot"></i> <span data-i18n="modal_title">AI ასისტენტი - შეკვეთის გაფორმება</span>
             </div>
             <button id="close-modal-btn" class="close-btn" type="button"><i class="fa-solid fa-xmark"></i></button>
         </div>
+        <div class="checkout-progress"><div id="checkout-progress-bar" class="checkout-progress-bar"></div></div>
 
         <div class="modal-body-split">
             <!-- Cart Summary -->
             <div class="cart-summary-column">
-                <h3 class="column-title"><i class="fa-solid fa-cart-flatbed"></i> თქვენი კალათა</h3>
+                <h3 class="column-title"><i class="fa-solid fa-cart-flatbed"></i> <span data-i18n="cart_column_title">თქვენი კალათა</span></h3>
                 <div id="cart-items-container" class="cart-items-list"></div>
 
                 <div class="cart-billing-box">
+                    <div id="free-delivery-hint" class="free-delivery-hint hidden"></div>
                     <div class="bill-line">
-                        <span>პროდუქცია:</span>
+                        <span data-i18n="bill_products">პროდუქცია:</span>
                         <span class="bill-val"><span id="subtotal-price">0.00</span> ₾</span>
                     </div>
                     <div class="bill-line">
-                        <span>მიწოდების საფასური:</span>
+                        <span data-i18n="bill_delivery">მიწოდების საფასური:</span>
                         <span class="bill-val"><span id="delivery-price">3.00</span> ₾</span>
                     </div>
                     <div class="bill-line total">
-                        <span>სულ გადასახდელი:</span>
+                        <span data-i18n="bill_total">სულ გადასახდელი:</span>
                         <span class="bill-val highlight"><span id="final-price">0.00</span> ₾</span>
                     </div>
                 </div>
@@ -155,19 +246,80 @@
                 <div id="ai-messages-box" class="chat-messages-container"></div>
 
                 <div id="ai-input-wrapper" class="chat-input-area">
-                    <input type="text" id="ai-user-input" placeholder="ჩაწერთ პასუხი აქ..." autocomplete="off">
+                    <input type="text" id="ai-user-input" placeholder="ჩაწერთ პასუხი აქ..." data-i18n-placeholder="chat_input_placeholder" autocomplete="off">
                     <button id="ai-send-btn" class="send-btn" type="button"><i class="fa-solid fa-paper-plane"></i></button>
                 </div>
 
-                <button id="whatsapp-final-btn" class="whatsapp-send-btn hidden" type="button">
-                    <i class="fa-brands fa-whatsapp"></i> შეკვეთის გაგზავნა WhatsApp-ზე
+                <button id="submit-order-btn" class="confirm-order-btn hidden" type="button">
+                    <i class="fa-solid fa-check"></i> <span data-i18n="submit_btn">შეკვეთის დადასტურება</span>
                 </button>
             </div>
         </div>
     </div>
 </div>
 
-<script src="script-old.js"></script>
+<!-- Site-wide Smart AI Assistant (answers general questions, always available) -->
+<button id="faq-fab" class="faq-fab" type="button" aria-label="AI Assistant">
+    <img class="nare-fab-img" src="nare.jpg" alt="Nare AI" width="56" height="56">
+    <span class="faq-fab-pulse"></span>
+</button>
+
+<div id="faq-panel" class="faq-panel">
+    <div class="faq-panel-header">
+        <div class="faq-panel-title-wrap">
+            <div class="faq-panel-icon nare-head"><img src="nare.jpg" alt="Nare AI" width="40" height="40"></div>
+            <div>
+                <div class="faq-panel-title" data-i18n="faq_panel_title">Nare AI</div>
+                <div class="faq-panel-subtitle" data-i18n="faq_panel_subtitle">მკითხეთ ნებისმიერი კითხვა</div>
+            </div>
+        </div>
+        <button id="faq-close-btn" class="close-btn" type="button"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div id="faq-messages" class="faq-messages"></div>
+    <div class="faq-input-row">
+        <input type="text" id="faq-input" data-i18n-placeholder="faq_input_placeholder" placeholder="დასვით შეკითხვა..." autocomplete="off">
+        <button id="faq-send-btn" class="send-btn" type="button"><i class="fa-solid fa-paper-plane"></i></button>
+    </div>
+</div>
+
+<div id="toast-container" class="toast-container"></div>
+
+<button id="back-to-top-btn" class="back-to-top-btn" type="button" aria-label="Back to top">
+    <i class="fa-solid fa-arrow-up"></i>
+</button>
+
+<script src="i18n.js?v=20261215b"></script>
+<script src="products-origin.js?v=20251025"></script>
+<script src="tracker.js?v=1" defer></script>
+<script src="status.js?v=1" defer></script>
+    <script src="script.js?v=20261215a"></script>
+    <script src="promo.js?v=7" defer></script>
+    <script src="names.js?v=2" defer></script>
+    <script src="nare-live.js?v=3" defer></script>
+<script src="holidays.js?v=20261206"></script>
+<script>
+// Установка сайта как приложения (PWA)
+(function () {
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+  }
+  var T = { ka: 'აპლიკაციის დაყენება', en: 'Install the app', ru: 'Установить приложение', hy: 'Տեղադրել հավելվածը', tr: 'Uygulamayı yükle', zh: '安装应用' };
+  var deferred = null;
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault(); deferred = e;
+    try { if (localStorage.getItem('mm_install_hide') === '1') return; } catch (x) {}
+    var lang = 'ka'; try { lang = localStorage.getItem('mm_lang') || 'ka'; } catch (x) {}
+    var b = document.createElement('button');
+    b.type = 'button'; b.textContent = '📲 ' + (T[lang] || T.en);
+    b.style.cssText = 'position:fixed;left:12px;bottom:84px;z-index:9998;padding:10px 14px;border:0;border-radius:99px;background:#f5b82e;color:#2a1a00;font-weight:700;font-size:14px;box-shadow:0 4px 16px rgba(0,0,0,.35)';
+    b.onclick = function () { deferred.prompt(); deferred.userChoice.finally(function () { b.remove(); }); };
+    var c = document.createElement('span');
+    c.textContent = '×'; c.style.cssText = 'margin-left:10px;opacity:.7;padding:0 4px';
+    c.onclick = function (ev) { ev.stopPropagation(); try { localStorage.setItem('mm_install_hide', '1'); } catch (x) {} b.remove(); };
+    b.appendChild(c); document.body.appendChild(b);
+  });
+  window.addEventListener('appinstalled', function () { var x = document.querySelector('button[style*="f5b82e"]'); if (x) x.remove(); });
+})();
+</script>
 </body>
 </html>
-
