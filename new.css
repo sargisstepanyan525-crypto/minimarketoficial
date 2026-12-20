@@ -1,3 +1,56 @@
+/* ===== Баннер, Nare, состав (общие блоки в новой палитре) ===== */
+.intl-banner{padding:18px 14px;text-align:center}
+.intl-title{font-weight:900;font-size:clamp(26px,7vw,52px);line-height:1.05;color:#16202a}
+.intl-title b{display:block;color:#0b8f5a}
+.intl-pill{display:inline-block;margin:10px 0 6px;padding:5px 22px;border-radius:999px;background:#0b8f5a;color:#fff;font-weight:800;border:2px solid #fff3}
+.intl-sub{font-size:12px;color:#5d6b78;margin-bottom:12px}
+.intl-from{font-size:12px;letter-spacing:3px;font-weight:800;color:#0b8f5a;margin-bottom:8px}
+.pf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
+.pf{background:#f1f4f7;border:1px solid #e1e7ed;border-radius:12px;padding:6px 2px}
+.pf span{display:block;font-size:30px;line-height:1.1}
+.pf small{display:block;font-size:10px;color:#5d6b78}
+.intl-foot{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;margin-top:14px;padding-top:10px;border-top:1px solid #0b8f5a55;font-weight:800;color:#0b8f5a;font-size:14px}
+.poster-card{display:block;margin-top:14px;border-radius:20px;overflow:hidden;border:2px solid #0b8f5a;background:#087246}
+.poster-card img{display:block;width:100%;height:auto}
+
+
+/* ===== Nare AI: аватар ===== */
+.faq-fab,.faq-fab.open{width:64px!important;height:64px!important;border-radius:50%!important;padding:0!important;border:2px solid #0b8f5a!important;background:#087246!important;box-shadow:0 0 0 0 rgba(11,143,90,.6),0 8px 22px rgba(8,114,70,.6)!important;overflow:visible!important;animation:nareGlow 2.6s ease-in-out infinite}
+.faq-fab.open{transform:none!important}
+.faq-fab .nare-fab-img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;animation:nareBreath 4s ease-in-out infinite}
+.faq-fab-pulse{border-radius:50%!important;border-color:#0b8f5a!important}
+@keyframes nareBreath{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+@keyframes nareGlow{0%{box-shadow:0 0 0 0 rgba(11,143,90,.55),0 8px 22px rgba(8,114,70,.6)}70%{box-shadow:0 0 0 14px rgba(11,143,90,0),0 8px 22px rgba(8,114,70,.6)}100%{box-shadow:0 0 0 0 rgba(11,143,90,0),0 8px 22px rgba(8,114,70,.6)}}
+.faq-panel-icon.nare-head{width:44px;height:44px;border-radius:50%;overflow:hidden;border:2px solid #0b8f5a;background:#087246;padding:0;display:flex}
+.faq-panel-icon.nare-head img{width:100%;height:100%;object-fit:cover;animation:nareBreath 4s ease-in-out infinite}
+.chat-bubble.bot,.faq-messages .bot,.faq-msg.bot{position:relative}
+.chat-bubble.bot::before{content:"";float:left;width:28px;height:28px;margin:0 8px 2px -2px;border-radius:50%;background:url(nare.jpg) center/cover;border:1.5px solid #0b8f5a}
+@media (prefers-reduced-motion:reduce){.faq-fab,.faq-fab .nare-fab-img,.faq-panel-icon.nare-head img{animation:none!important}}
+
+/* ===== Живая Nare ===== */
+.nare-stage{display:flex;flex-direction:column;align-items:center;padding:8px 0 2px}
+.nare-stage.mini{padding:4px 0 0}
+.nare-face{position:relative;width:118px;height:118px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 3px #0b8f5a,0 0 18px rgba(11,143,90,.4);background:#087246;transition:box-shadow .3s}
+.nare-stage.mini .nare-face{width:84px;height:84px}
+.nare-stage.talking .nare-face{box-shadow:0 0 0 3px #0b8f5a,0 0 26px rgba(11,143,90,.85)}
+.nare-cv{width:100%;height:100%;display:block;will-change:transform}
+.nare-status{font-size:11px;color:#0b8f5a;min-height:14px}
+.nare-btn{flex:0 0 auto;width:38px;height:38px;border-radius:50%;border:0;background:rgba(11,143,90,.18);font-size:18px;cursor:pointer}
+.nare-btn.rec{background:#0b8f5a;animation:nareRec 1s infinite}
+@keyframes nareRec{50%{opacity:.55}}
+@media (max-height:620px){.nare-face{width:76px;height:76px}}
+
+/* состав товара */
+.product-card details.comp{margin:4px 8px 2px;font-size:12px;color:var(--text-muted,#8ea0c8);text-align:left}
+.product-card details.comp summary{cursor:pointer;color:#0b8f5a;font-weight:600;text-align:center;list-style:none}
+.product-card details.comp summary::-webkit-details-marker{display:none}
+.product-card details.comp summary::before{content:"🧾 "}
+.product-card details.comp div{margin-top:4px;line-height:1.35;padding:6px 8px;border-radius:8px;background:rgba(11,143,90,.08)}
+
+.nare-stage.thinking .nare-face{box-shadow:0 0 0 3px #22d3ee,0 0 22px rgba(34,211,238,.75);animation:nareThink 1.4s ease-in-out infinite}
+@keyframes nareThink{50%{box-shadow:0 0 0 3px #22d3ee,0 0 10px rgba(34,211,238,.3)}}
+
+
 /* MINI MARKET — современный магазинный дизайн: большой поиск, плитки-карточки, круглые кнопки «+», плавающая корзина. */
 :root{
   --ink:#16202a; --ink-soft:#5d6b78;
@@ -91,3 +144,29 @@ html,body{background:var(--ivory)!important;color:var(--ink)!important;font-fami
 .footer-heading{color:#ffd23f!important}
 .iban-card{background:rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.18)!important;border-radius:14px!important}
 canvas.snow,#snow,.snowflake{display:none!important}
+
+/* ===== Полная независимость от старого вида ===== */
+html,body{overflow-x:hidden!important;max-width:100%}
+body{background-image:none!important;line-height:1.5}
+.top-announcement-bar{background:#fff!important;color:#16202a!important;border-bottom:1px solid #e1e7ed!important;font-size:13px}
+.top-announcement-bar *{color:#16202a!important}
+.top-announcement-bar a{color:#087246!important;font-weight:700;text-decoration:none}
+.phone-divider{color:#c7d0d8!important}
+.hero-matrix,.hero-canvas,[class*="matrix"]{display:none!important}
+.sort-select{background-repeat:no-repeat;background-position:right 14px center;background-size:10px 6px}
+.main-header *{font-family:inherit!important}
+.brand-tagline{letter-spacing:1px!important}
+
+/* исправления по скриншоту */
+.main-header{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transform:none!important;filter:none!important;will-change:auto!important}
+.intl-banner{background:var(--surface)!important}
+.intl-banner,.intl-banner *{color:var(--ink)!important}
+.intl-banner .intl-title b,.intl-banner .intl-from{color:#0b8f5a!important}
+.intl-pill{background:#0b8f5a!important;color:#fff!important}
+.intl-foot{color:#0b8f5a!important;border-top:1px solid var(--surface-border)!important}
+.pf{background:var(--ivory)!important}
+.header-wrapper{flex-wrap:wrap;gap:10px}
+.top-announcement-bar{background:var(--surface)!important}
+.top-announcement-bar,.top-announcement-bar *{color:var(--ink)!important}
+.top-announcement-bar a{color:#0b8f5a!important}
+:root[data-theme="dark"] .top-announcement-bar a{color:#4ade80!important}
