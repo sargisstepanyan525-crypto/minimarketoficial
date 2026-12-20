@@ -33,8 +33,9 @@ label.t{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--mut)}
 <button onclick="login()" style="width:100%">Войти</button><p id="err" class="warn"></p></div></div>
 <div id="app" style="display:none">
 <header><h1>MINI MARKET</h1><button class="g" onclick="load()">Обновить</button><button class="g" onclick="logout()">Выйти</button></header>
-<div class="wrap"><div class="tabs"><button id="t1" class="on" onclick="tab(1)">Заказы</button><button id="t2" onclick="tab(2)">Товары</button><button id="t3" onclick="tab(3)">Клиенты</button><button id="t4" onclick="tab(4)">⭐ Очки</button><button id="t5" onclick="tab(5)">📊 Статистика</button></div>
+<div class="wrap"><div class="tabs"><button id="t1" class="on" onclick="tab(1)">Заказы</button><button id="t2" onclick="tab(2)">Товары</button><button id="t3" onclick="tab(3)">Клиенты</button><button id="t4" onclick="tab(4)">⭐ Очки</button><button id="t5" onclick="tab(5)">📊 Статистика</button><button id="t6" onclick="tab(6)">🗓 График</button></div>
 <div id="stat" style="display:none"></div>
+<div id="sched" style="display:none"></div>
 <div id="orders"></div>
 <div id="loy" style="display:none"><div class="card"><b>⭐ Очки клиентов</b><p class="mut" id="lrule" style="margin:4px 0 8px"></p>
 <input id="lph" type="tel" inputmode="tel" placeholder="Номер клиента (5XX XXX XXX)"><div style="height:8px"></div>
@@ -73,7 +74,7 @@ function login(){fetch('/api/admin/login',{method:'POST',headers:{'Content-Type'
  if(j.token){T=j.token;localStorage.setItem('mm_admin',T);start()}else document.getElementById('err').textContent=j.error=='too many'?'Слишком много попыток, подождите':'Неверный пароль'})}
 function logout(){T='';localStorage.removeItem('mm_admin');clearInterval(timer);document.getElementById('app').style.display='none';document.getElementById('login').style.display='block'}
 function start(){document.getElementById('login').style.display='none';document.getElementById('app').style.display='block';load();clearInterval(timer);timer=setInterval(function(){if(document.getElementById('prods').style.display=='none')loadO()},20000)}
-function tab(n){document.getElementById('orders').style.display=n==1?'block':'none';document.getElementById('prods').style.display=n==2?'block':'none';document.getElementById('subs').style.display=n==3?'block':'none';document.getElementById('loy').style.display=n==4?'block':'none';document.getElementById('stat').style.display=n==5?'block':'none';document.getElementById('t5').className=n==5?'on':'';document.getElementById('t4').className=n==4?'on':'';
+function tab(n){document.getElementById('sched').style.display=n==6?'block':'none';document.getElementById('t6').className=n==6?'on':'';if(n==6)loadSc();document.getElementById('orders').style.display=n==1?'block':'none';document.getElementById('prods').style.display=n==2?'block':'none';document.getElementById('subs').style.display=n==3?'block':'none';document.getElementById('loy').style.display=n==4?'block':'none';document.getElementById('stat').style.display=n==5?'block':'none';document.getElementById('t5').className=n==5?'on':'';document.getElementById('t4').className=n==4?'on':'';
  document.getElementById('t1').className=n==1?'on':'';document.getElementById('t2').className=n==2?'on':'';document.getElementById('t3').className=n==3?'on':'';if(n==3)loadS();if(n==4)loadL();if(n==5)loadSt()}
 function bar(v,mx){return '<span style="display:inline-block;height:8px;border-radius:4px;background:var(--ac);width:'+Math.max(2,Math.round(100*v/(mx||1)))+'%"></span>'}
 function loadSt(){api('/api/admin/stats').then(function(j){if(j.error){document.getElementById('stat').innerHTML='<p class="warn">'+esc(j.error)+'</p>';return}
@@ -195,4 +196,23 @@ function delP(i){var p=PR[i];if(!confirm((p.added?'Удалить навсегд
 function chImg(i,inp){var f=inp.files[0];if(!f)return;upload(f).then(function(j){if(!j.ok){alert(j.error||'Ошибка');return}api('/api/admin/setimage',{name:PR[i].name,image:j.image}).then(load)})}
 document.getElementById('pw').addEventListener('keydown',function(e){if(e.key=='Enter')login()});
 if(T)start();
+
+var SC=null;
+function loadSc(){api('/api/schedule').then(function(j){SC=j;drawSc()})}
+function scSave(closed,today){return api('/api/admin/schedule',{closed:closed,today:today}).then(function(j){if(j&&j.today){SC=j;drawSc()}else alert('Ошибка сохранения')})}
+function drawSc(){var h='<div class="card"><b>⏰ Сегодня (' + esc(SC.today) + ')</b><p class="mut" style="margin:4px 0 8px">'+(SC.closed_today?'<span class="warn">Сегодня стоит ВЫХОДНОЙ — магазин закрыт.</span>':(SC.until?'<span class="warn">Сегодня работаем до '+esc(SC.until)+'</span>':'Обычный график.'))+'</p>';
+ h+='<div class="row"><span>Сегодня работаем до</span><select id="scu" style="background:#0e1730;color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:9px">';
+ for(var i=10;i<=18;i++)h+='<option value="'+i+':00"'+(SC.until==i+':00'?' selected':'')+'>'+i+':00</option>';
+ h+='</select></div><div style="height:8px"></div><input id="scn" placeholder="Причина (необязательно), напр.: уехал по делам" value="'+esc(SC.note||'')+'" maxlength="120"><div style="height:8px"></div>';
+ h+='<div class="row"><button onclick="scToday()">Сохранить</button><button class="b" onclick="scCloseToday()">Сегодня закрыто</button><button class="g" onclick="scReset()">Сбросить на обычный</button></div></div>';
+ h+='<div class="card"><b>📅 Выходные дни</b><p class="mut" style="margin:4px 0 8px">Выберите дату, когда магазин не работает. Клиенты увидят красную полосу на сайте, и Nare тоже скажет.</p>';
+ h+='<div class="row"><input id="scd" type="date" min="'+esc(SC.today)+'" style="flex:1"><input id="scx" placeholder="Причина (необязательно)" maxlength="120" style="flex:2"></div><div style="height:8px"></div><button onclick="scAdd()">Добавить выходной</button><div style="height:10px"></div>';
+ if(!SC.closed.length)h+='<p class="mut">Выходных пока нет.</p>';
+ SC.closed.forEach(function(c){h+='<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><b>'+esc(c.d)+'</b><span class="mut sp">'+esc(c.note||'')+'</span><button class="b" onclick="scDel(\''+esc(c.d)+'\')">Убрать</button></div>'});
+ document.getElementById('sched').innerHTML=h+'</div>'}
+function scToday(){scSave(SC.closed,{until:document.getElementById('scu').value,note:document.getElementById('scn').value})}
+function scReset(){var c=SC.closed.filter(function(x){return x.d!=SC.today});scSave(c,null)}
+function scCloseToday(){var c=SC.closed.filter(function(x){return x.d!=SC.today});c.push({d:SC.today,note:document.getElementById('scn').value});scSave(c,null)}
+function scAdd(){var d=document.getElementById('scd').value;if(!d){alert('Выберите дату');return}var c=SC.closed.filter(function(x){return x.d!=d});c.push({d:d,note:document.getElementById('scx').value});scSave(c,SC.until?{until:SC.until,note:SC.note}:null)}
+function scDel(d){scSave(SC.closed.filter(function(x){return x.d!=d}),SC.until?{until:SC.until,note:SC.note}:null)}
 </script></body></html>

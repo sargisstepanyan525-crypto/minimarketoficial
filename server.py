@@ -125,6 +125,7 @@ db.commit()
 db.execute("CREATE TABLE IF NOT EXISTS pinfo_tr(name TEXT, lang TEXT, h TEXT, data TEXT, PRIMARY KEY(name,lang))")
 db.execute("CREATE TABLE IF NOT EXISTS name_tr(name TEXT, lang TEXT, text TEXT, PRIMARY KEY(name,lang))")
 db.execute("CREATE TABLE IF NOT EXISTS overrides(name TEXT PRIMARY KEY, price REAL, hidden INTEGER DEFAULT 0, soldout INTEGER DEFAULT 0)")
+db.execute("CREATE TABLE IF NOT EXISTS schedule(k TEXT PRIMARY KEY, v TEXT)")
 try:
     db.execute("ALTER TABLE overrides ADD COLUMN stock INTEGER")
 except sqlite3.OperationalError:
@@ -231,6 +232,71 @@ def adjust_stock(items, sign):
 
 
 
+# ---------------- График работы: выходные дни и «сегодня до N часов» ----------------
+DATE_RE = re.compile(r"^\d{4}-\d\d-\d\d$")
+
+
+def tb_now():
+    return time.gmtime(time.time() + 4 * 3600)  # Тбилиси, UTC+4
+
+
+def tb_today():
+    return time.strftime("%Y-%m-%d", tb_now())
+
+
+def sched_raw():
+    r = q("SELECT v FROM schedule WHERE k='data'", one=True)
+    try:
+        d = json.loads(r["v"]) if r else {}
+    except (ValueError, TypeError):
+        d = {}
+    return d if isinstance(d, dict) else {}
+
+
+def sched_public():
+    d = sched_raw()
+    today = tb_today()
+    closed = []
+    for c in d.get("closed", []):
+        if isinstance(c, dict) and DATE_RE.match(str(c.get("d", ""))) and c["d"] >= today:
+            closed.append({"d": c["d"], "note": str(c.get("note", ""))[:120]})
+    closed.sort(key=lambda c: c["d"])
+    t = d.get("today") if isinstance(d.get("today"), dict) else {}
+    until, note = "", ""
+    if t.get("d") == today and re.match(r"^\d{1,2}:00$", str(t.get("until", ""))):
+        until, note = t["until"], str(t.get("note", ""))[:120]
+    return {"today": today, "closed": closed, "until": until, "note": note,
+            "closed_today": any(c["d"] == today for c in closed)}
+
+
+def sched_save(closed_in, today_in):
+    today = tb_today()
+    closed, seen = [], set()
+    for c in (closed_in or [])[:60]:
+        if isinstance(c, dict) and DATE_RE.match(str(c.get("d", ""))) and c["d"] >= today and c["d"] not in seen:
+            seen.add(c["d"])
+            closed.append({"d": c["d"], "note": clean(c.get("note"), 120)})
+    t = {}
+    if isinstance(today_in, dict) and re.match(r"^\d{1,2}:00$", str(today_in.get("until", ""))):
+        h = int(str(today_in["until"]).split(":")[0])
+        if 0 <= h <= 23:
+            t = {"d": today, "until": "%d:00" % h, "note": clean(today_in.get("note"), 120)}
+    q("INSERT OR REPLACE INTO schedule(k,v) VALUES('data',?)", (json.dumps({"closed": closed, "today": t}, ensure_ascii=False),), commit=True)
+
+
+def sched_prompt():
+    p = sched_public()
+    out = []
+    if p["closed_today"]:
+        out.append("СЕГОДНЯ (%s) МАГАЗИН НЕ РАБОТАЕТ (выходной). Заказ можно оформить, но он будет готов в ближайший рабочий день." % p["today"])
+    elif p["until"]:
+        out.append("СЕГОДНЯ магазин работает только до %s (изменённый график)%s." % (p["until"], (": " + p["note"]) if p["note"] else ""))
+    fut = [c["d"] + (" (" + c["note"] + ")" if c["note"] else "") for c in p["closed"] if c["d"] != p["today"]][:8]
+    if fut:
+        out.append("Выходные дни магазина: " + ", ".join(fut) + ".")
+    return "\n".join(out)
+
+
 # ---------------- ИИ-консультант (Google Gemini, бесплатный тариф) ----------------
 DEFAULT_SHOP_INFO = """MINI MARKET — онлайн-мини-маркет в Ахалцихе (Грузия), доставка продуктов и товаров для дома.
 Адрес: Ахалцихе, ул. Иадзе №2и. Телефон: +995 500 22 48 22.
@@ -245,9 +311,14 @@ ai_lock = threading.Lock()
 
 def shop_info():
     try:
-        return open(os.path.join(BASE, "shop_info.txt"), encoding="utf-8").read()[:4000]
+        base = open(os.path.join(BASE, "shop_info.txt"), encoding="utf-8").read()[:4000]
     except OSError:
-        return DEFAULT_SHOP_INFO
+        base = DEFAULT_SHOP_INFO
+    try:
+        extra = sched_prompt()
+    except Exception:
+        extra = ""
+    return base + ("\nВАЖНО СЕЙЧАС:\n" + extra if extra else "")
 
 
 def ai_budget():
@@ -1299,6 +1370,8 @@ class H(BaseHTTPRequestHandler):
                 _tr_busy.add(lang)
                 threading.Thread(target=translate_missing, args=(lang,), daemon=True).start()
             return self.send(200, {"names": names, "pending": pending})
+        if p == "/api/schedule":
+            return self.send(200, sched_public())
         if p == "/api/overrides":
             add = []
             for a in added_rows():
@@ -1539,6 +1612,9 @@ class H(BaseHTTPRequestHandler):
             return self.send(401, {"error": "wrong"})
         if not self.admin():
             return self.send(401, {"error": "auth"})
+        if p == "/api/admin/schedule":
+            sched_save(d.get("closed"), d.get("today"))
+            return self.send(200, dict(sched_public(), ok=True))
         if p == "/api/admin/subscriber/delete":
             q("DELETE FROM subscribers WHERE phone=?", (clean(d.get("phone"), 20),), commit=True)
             return self.send(200, {"ok": True})
