@@ -13,6 +13,9 @@
   function tx() { return T[lang()]; }
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
   function esc(x) { return String(x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  // ВРЕМЕННО ВЫКЛЮЧЕНО: Chrome пометил адрес сайта как «поддельный», пока форма с паролем лучше не показывать.
+  // Верните true, когда Google снимет пометку.
+  var ENABLED = false;
   var ACC = null, link = null;
 
   function api(path, body, auth) {
@@ -132,6 +135,7 @@
   }
 
   function init() {
+    if (!ENABLED) { ls('mm_utok', null); return; }
     // ссылка в верхней строке, рядом с остальными
     var phones = document.querySelector('.header-phones');
     link = document.createElement('a'); link.href = '#'; link.className = 'phone-link version-switch'; link.id = 'acc-link'; link.textContent = tx().link;
