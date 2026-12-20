@@ -33,10 +33,11 @@ label.t{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--mut)}
 <button onclick="login()" style="width:100%">Войти</button><p id="err" class="warn"></p></div></div>
 <div id="app" style="display:none">
 <header><h1>MINI MARKET</h1><button class="g" onclick="load()">Обновить</button><button class="g" onclick="logout()">Выйти</button></header>
-<div class="wrap"><div class="tabs"><button id="t1" class="on" onclick="tab(1)">Заказы</button><button id="t2" onclick="tab(2)">Товары</button><button id="t3" onclick="tab(3)">Клиенты</button><button id="t4" onclick="tab(4)">⭐ Очки</button><button id="t5" onclick="tab(5)">📊 Статистика</button><button id="t6" onclick="tab(6)">🗓 График</button><button id="t7" onclick="tab(7)">💬 Чаты<span id="cbadge"></span></button></div>
+<div class="wrap"><div class="tabs"><button id="t1" class="on" onclick="tab(1)">Заказы</button><button id="t2" onclick="tab(2)">Товары</button><button id="t3" onclick="tab(3)">Клиенты</button><button id="t4" onclick="tab(4)">⭐ Очки</button><button id="t5" onclick="tab(5)">📊 Статистика</button><button id="t6" onclick="tab(6)">🗓 График</button><button id="t8" onclick="tab(8)">👤 Аккаунты</button><button id="t7" onclick="tab(7)">💬 Чаты<span id="cbadge"></span></button></div>
 <div id="stat" style="display:none"></div>
 <div id="sched" style="display:none"></div>
 <div id="chats" style="display:none"></div>
+<div id="accs" style="display:none"></div>
 <div id="orders"></div>
 <div id="loy" style="display:none"><div class="card"><b>⭐ Очки клиентов</b><p class="mut" id="lrule" style="margin:4px 0 8px"></p>
 <input id="lph" type="tel" inputmode="tel" placeholder="Номер клиента (5XX XXX XXX)"><div style="height:8px"></div>
@@ -75,7 +76,7 @@ function login(){fetch('/api/admin/login',{method:'POST',headers:{'Content-Type'
  if(j.token){T=j.token;localStorage.setItem('mm_admin',T);start()}else document.getElementById('err').textContent=j.error=='too many'?'Слишком много попыток, подождите':'Неверный пароль'})}
 function logout(){T='';localStorage.removeItem('mm_admin');clearInterval(timer);document.getElementById('app').style.display='none';document.getElementById('login').style.display='block'}
 function start(){document.getElementById('login').style.display='none';document.getElementById('app').style.display='block';load();clearInterval(timer);timer=setInterval(function(){if(document.getElementById('prods').style.display=='none')loadO()},20000)}
-function tab(n){document.getElementById('chats').style.display=n==7?'block':'none';document.getElementById('t7').className=n==7?'on':'';if(n==7)loadCh();document.getElementById('sched').style.display=n==6?'block':'none';document.getElementById('t6').className=n==6?'on':'';if(n==6)loadSc();document.getElementById('orders').style.display=n==1?'block':'none';document.getElementById('prods').style.display=n==2?'block':'none';document.getElementById('subs').style.display=n==3?'block':'none';document.getElementById('loy').style.display=n==4?'block':'none';document.getElementById('stat').style.display=n==5?'block':'none';document.getElementById('t5').className=n==5?'on':'';document.getElementById('t4').className=n==4?'on':'';
+function tab(n){document.getElementById('accs').style.display=n==8?'block':'none';document.getElementById('t8').className=n==8?'on':'';if(n==8)loadAc();document.getElementById('chats').style.display=n==7?'block':'none';document.getElementById('t7').className=n==7?'on':'';if(n==7)loadCh();document.getElementById('sched').style.display=n==6?'block':'none';document.getElementById('t6').className=n==6?'on':'';if(n==6)loadSc();document.getElementById('orders').style.display=n==1?'block':'none';document.getElementById('prods').style.display=n==2?'block':'none';document.getElementById('subs').style.display=n==3?'block':'none';document.getElementById('loy').style.display=n==4?'block':'none';document.getElementById('stat').style.display=n==5?'block':'none';document.getElementById('t5').className=n==5?'on':'';document.getElementById('t4').className=n==4?'on':'';
  document.getElementById('t1').className=n==1?'on':'';document.getElementById('t2').className=n==2?'on':'';document.getElementById('t3').className=n==3?'on':'';if(n==3)loadS();if(n==4)loadL();if(n==5)loadSt()}
 function bar(v,mx){return '<span style="display:inline-block;height:8px;border-radius:4px;background:var(--ac);width:'+Math.max(2,Math.round(100*v/(mx||1)))+'%"></span>'}
 function loadSt(){api('/api/admin/stats').then(function(j){if(j.error){document.getElementById('stat').innerHTML='<p class="warn">'+esc(j.error)+'</p>';return}
@@ -230,4 +231,12 @@ function drawCh(){var h='<p class="mut">Сообщения клиентов с �
 function chSend(i){var el=document.getElementById('cr'+i),t=el.value.trim();if(!t)return;api('/api/admin/chat/reply',{vid:CH[i].vid,text:t}).then(function(j){if(j.ok)loadCh();else alert('Ошибка')})}
 function chDel(i){if(confirm('Удалить переписку?'))api('/api/admin/chat/delete',{vid:CH[i].vid}).then(loadCh)}
 setInterval(function(){if(document.getElementById('chats').style.display=='block'&&!(document.activeElement&&document.activeElement.tagName=='INPUT'&&document.activeElement.value))loadCh()},15000);
+
+var AC=[];
+function loadAc(){api('/api/admin/users').then(function(j){AC=j.users||[];drawAc()})}
+function drawAc(){var h='<p class="mut">Клиенты, зарегистрированные на сайте. Если клиент забыл пароль — задайте ему новый и сообщите по телефону.</p><div class="card"><b>Всего: '+AC.length+'</b></div>';
+ AC.forEach(function(u,i){h+='<div class="card"><div class="row"><b>+995'+esc(u.phone)+'</b><span class="mut sp">'+esc(u.name)+'</span></div><div class="mut" style="font-size:12px;margin:4px 0">с '+new Date(u.created*1000).toLocaleDateString('ru-RU')+(u.last_login?' · заходил '+new Date(u.last_login*1000).toLocaleDateString('ru-RU'):'')+'</div><div class="row"><button class="g" onclick="acReset('+i+')">Новый пароль</button><button class="b" onclick="acDel('+i+')">Удалить</button></div></div>'});
+ document.getElementById('accs').innerHTML=h}
+function acReset(i){var p=prompt('Новый пароль для +995'+AC[i].phone+' (минимум 6 символов):');if(!p)return;api('/api/admin/user/reset',{phone:AC[i].phone,password:p}).then(function(j){alert(j.ok?'Готово. Сообщите клиенту новый пароль.':(j.error||'Ошибка'))})}
+function acDel(i){if(confirm('Удалить аккаунт +995'+AC[i].phone+'? Заказы и очки сохранятся.'))api('/api/admin/user/delete',{phone:AC[i].phone}).then(loadAc)}
 </script></body></html>

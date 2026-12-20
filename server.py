@@ -126,6 +126,7 @@ db.execute("CREATE TABLE IF NOT EXISTS pinfo_tr(name TEXT, lang TEXT, h TEXT, da
 db.execute("CREATE TABLE IF NOT EXISTS name_tr(name TEXT, lang TEXT, text TEXT, PRIMARY KEY(name,lang))")
 db.execute("CREATE TABLE IF NOT EXISTS overrides(name TEXT PRIMARY KEY, price REAL, hidden INTEGER DEFAULT 0, soldout INTEGER DEFAULT 0)")
 db.execute("CREATE TABLE IF NOT EXISTS schedule(k TEXT PRIMARY KEY, v TEXT)")
+db.execute("CREATE TABLE IF NOT EXISTS users(phone TEXT PRIMARY KEY, name TEXT, salt TEXT, pw TEXT, created INTEGER, last_login INTEGER DEFAULT 0, consent INTEGER DEFAULT 1)")
 db.execute("CREATE TABLE IF NOT EXISTS owner_msg(id INTEGER PRIMARY KEY AUTOINCREMENT, vid TEXT, who TEXT, text TEXT, ts INTEGER, lang TEXT DEFAULT '', seen INTEGER DEFAULT 0)")
 db.execute("CREATE INDEX IF NOT EXISTS owner_msg_vid ON owner_msg(vid,id)")
 try:
@@ -322,6 +323,51 @@ def chats_list():
         out.append({"vid": r["vid"], "unread": r["unread"] or 0, "msgs": msgs,
                     "phone": lk["phone"] if lk else "", "name": lk["name"] if lk else ""})
     return out
+
+
+# ---------------- Личный кабинет клиента (телефон + пароль, без SMS) ----------------
+PW_ITER = 200000
+
+
+def pw_hash(password, salt):
+    return hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), bytes.fromhex(salt), PW_ITER).hex()
+
+
+def user_token(u):
+    exp = str(int(time.time()) + 30 * 86400)
+    sig = hmac.new(SECRET, ("u|%s|%s|%s" % (u["phone"], exp, u["pw"][:16])).encode(), hashlib.sha256).hexdigest()
+    return "u.%s.%s.%s" % (u["phone"], exp, sig)
+
+
+def user_from_token(tok):
+    try:
+        _, phone, exp, sig = str(tok).split(".")
+        if int(exp) < time.time():
+            return None
+        u = q("SELECT * FROM users WHERE phone=?", (phone,), one=True)
+        if not u:
+            return None
+        want = hmac.new(SECRET, ("u|%s|%s|%s" % (phone, exp, u["pw"][:16])).encode(), hashlib.sha256).hexdigest()
+        return u if hmac.compare_digest(sig, want) else None
+    except (ValueError, TypeError):
+        return None
+
+
+def user_profile(u):
+    ph = u["phone"]
+    lo = q("SELECT points,visits FROM loyalty WHERE phone=?", (ph,), one=True) or {"points": 0, "visits": 0}
+    rows = q("SELECT id,created,status,total,items FROM orders WHERE phone IN (?,?,?) ORDER BY id DESC LIMIT 20", (ph, "995" + ph, "+995" + ph))
+    orders = []
+    for r in rows:
+        try:
+            its = json.loads(r["items"])
+            summary = ", ".join("%s×%s" % (i.get("name", ""), i.get("qty", 1)) for i in its)[:160]
+        except (ValueError, TypeError, AttributeError):
+            summary = ""
+        orders.append({"id": r["id"], "created": r["created"], "status": r["status"], "status_text": STATUSES.get(r["status"], r["status"]),
+                       "total": r["total"], "items": summary})
+    return {"ok": True, "name": u["name"], "phone": ph, "points": lo["points"], "visits": lo["visits"], "per": LOY_PER,
+            "reward_points": REWARD_POINTS, "reward_value": REWARD_VALUE, "orders": orders}
 
 
 # ---------------- ИИ-консультант (Google Gemini, бесплатный тариф) ----------------
@@ -1397,6 +1443,15 @@ class H(BaseHTTPRequestHandler):
                 _tr_busy.add(lang)
                 threading.Thread(target=translate_missing, args=(lang,), daemon=True).start()
             return self.send(200, {"names": names, "pending": pending})
+        if p == "/api/user/me":
+            u = user_from_token(self.headers.get("Authorization", "").replace("Bearer ", ""))
+            if not u:
+                return self.send(401, {"error": "auth"})
+            return self.send(200, user_profile(u))
+        if p == "/api/admin/users":
+            if not self.admin():
+                return self.send(401, {"error": "auth"})
+            return self.send(200, {"users": q("SELECT phone,name,created,last_login FROM users ORDER BY created DESC LIMIT 300")})
         if p == "/api/owner/inbox":
             qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             vid = valid_vid(qs.get("vid", [""])[0])
@@ -1507,6 +1562,62 @@ class H(BaseHTTPRequestHandler):
             d = self.body(600000 if p == "/api/admin/upload" else 40000)
         except Exception:
             return self.send(400, {"error": "bad json"})
+        if p == "/api/user/register":
+            name = clean(d.get("name"), 60)
+            phone = norm_phone(d.get("phone"))
+            pw = str(d.get("password") or "")
+            if limited(ip, "ureg", 6, 3600):
+                return self.send(429, {"ok": False, "error": "many"})
+            if not name or len(name) < 2:
+                return self.send(400, {"ok": False, "error": "name"})
+            if not phone:
+                return self.send(400, {"ok": False, "error": "phone"})
+            if len(pw) < 6 or len(pw) > 64:
+                return self.send(400, {"ok": False, "error": "password"})
+            if not d.get("consent"):
+                return self.send(400, {"ok": False, "error": "consent"})
+            if q("SELECT 1 AS x FROM users WHERE phone=?", (phone,), one=True):
+                return self.send(409, {"ok": False, "error": "exists"})
+            salt = secrets.token_hex(16)
+            q("INSERT INTO users(phone,name,salt,pw,created,last_login,consent) VALUES(?,?,?,?,?,?,1)",
+              (phone, name, salt, pw_hash(pw, salt), int(time.time()), int(time.time())), commit=True)
+            u = q("SELECT * FROM users WHERE phone=?", (phone,), one=True)
+            return self.send(200, dict(user_profile(u), token=user_token(u)))
+        if p == "/api/user/login":
+            phone = norm_phone(d.get("phone"))
+            pw = str(d.get("password") or "")
+            if limited(ip, "ulogin", 20, 600) or (phone and limited(phone, "uloginp", 6, 600)):
+                return self.send(429, {"ok": False, "error": "many"})
+            u = q("SELECT * FROM users WHERE phone=?", (phone or "",), one=True)
+            if not u or not hmac.compare_digest(pw_hash(pw[:64], u["salt"]), u["pw"]):
+                return self.send(401, {"ok": False, "error": "wrong"})
+            q("UPDATE users SET last_login=? WHERE phone=?", (int(time.time()), phone), commit=True)
+            return self.send(200, dict(user_profile(u), token=user_token(u)))
+        if p in ("/api/user/password", "/api/user/delete", "/api/user/name"):
+            u = user_from_token(self.headers.get("Authorization", "").replace("Bearer ", ""))
+            if not u:
+                return self.send(401, {"error": "auth"})
+            if limited(ip, "uedit", 12, 600):
+                return self.send(429, {"ok": False, "error": "many"})
+            if p == "/api/user/name":
+                nm = clean(d.get("name"), 60)
+                if len(nm) < 2:
+                    return self.send(400, {"ok": False, "error": "name"})
+                q("UPDATE users SET name=? WHERE phone=?", (nm, u["phone"]), commit=True)
+                return self.send(200, {"ok": True})
+            if not hmac.compare_digest(pw_hash(str(d.get("password") or "")[:64], u["salt"]), u["pw"]):
+                return self.send(401, {"ok": False, "error": "wrong"})
+            if p == "/api/user/delete":
+                q("DELETE FROM users WHERE phone=?", (u["phone"],), commit=True)
+                q("DELETE FROM vlink WHERE phone=?", (u["phone"],), commit=True)
+                return self.send(200, {"ok": True})
+            newpw = str(d.get("new") or "")
+            if len(newpw) < 6 or len(newpw) > 64:
+                return self.send(400, {"ok": False, "error": "password"})
+            salt = secrets.token_hex(16)
+            q("UPDATE users SET salt=?,pw=? WHERE phone=?", (salt, pw_hash(newpw, salt), u["phone"]), commit=True)
+            u = q("SELECT * FROM users WHERE phone=?", (u["phone"],), one=True)
+            return self.send(200, {"ok": True, "token": user_token(u)})
         if p == "/api/owner/msg":
             vid = valid_vid(d.get("vid"))
             text = clean(d.get("text"), 500)
@@ -1664,6 +1775,17 @@ class H(BaseHTTPRequestHandler):
             return self.send(401, {"error": "wrong"})
         if not self.admin():
             return self.send(401, {"error": "auth"})
+        if p == "/api/admin/user/reset":
+            phone = norm_phone(d.get("phone"))
+            newpw = str(d.get("password") or "")
+            if not phone or len(newpw) < 6 or not q("SELECT 1 AS x FROM users WHERE phone=?", (phone,), one=True):
+                return self.send(400, {"error": "Нужен существующий номер и пароль от 6 символов"})
+            salt = secrets.token_hex(16)
+            q("UPDATE users SET salt=?,pw=? WHERE phone=?", (salt, pw_hash(newpw, salt), phone), commit=True)
+            return self.send(200, {"ok": True})
+        if p == "/api/admin/user/delete":
+            q("DELETE FROM users WHERE phone=?", (norm_phone(d.get("phone")) or "",), commit=True)
+            return self.send(200, {"ok": True})
         if p == "/api/admin/chat/reply":
             vid = valid_vid(d.get("vid"))
             text = clean(d.get("text"), 600)
