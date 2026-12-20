@@ -126,6 +126,8 @@ db.execute("CREATE TABLE IF NOT EXISTS pinfo_tr(name TEXT, lang TEXT, h TEXT, da
 db.execute("CREATE TABLE IF NOT EXISTS name_tr(name TEXT, lang TEXT, text TEXT, PRIMARY KEY(name,lang))")
 db.execute("CREATE TABLE IF NOT EXISTS overrides(name TEXT PRIMARY KEY, price REAL, hidden INTEGER DEFAULT 0, soldout INTEGER DEFAULT 0)")
 db.execute("CREATE TABLE IF NOT EXISTS schedule(k TEXT PRIMARY KEY, v TEXT)")
+db.execute("CREATE TABLE IF NOT EXISTS owner_msg(id INTEGER PRIMARY KEY AUTOINCREMENT, vid TEXT, who TEXT, text TEXT, ts INTEGER, lang TEXT DEFAULT '', seen INTEGER DEFAULT 0)")
+db.execute("CREATE INDEX IF NOT EXISTS owner_msg_vid ON owner_msg(vid,id)")
 try:
     db.execute("ALTER TABLE overrides ADD COLUMN stock INTEGER")
 except sqlite3.OperationalError:
@@ -295,6 +297,31 @@ def sched_prompt():
     if fut:
         out.append("Выходные дни магазина: " + ", ".join(fut) + ".")
     return "\n".join(out)
+
+
+# ---------------- Переписка клиента с владельцем (ответы владельца озвучивает Nare) ----------------
+def owner_purge():
+    q("DELETE FROM owner_msg WHERE ts<?", (int(time.time()) - 30 * 86400,), commit=True)
+
+
+def owner_notify(vid, text):
+    link = q("SELECT phone,name FROM vlink WHERE vid=?", (vid,), one=True)
+    who = ("%s +995%s" % (link["name"] or "", link["phone"])) if link and link["phone"] else ("гость " + vid[:6])
+    tg("sendMessage", {"chat_id": TG_CHAT, "parse_mode": "HTML",
+                       "text": "💬 <b>Сообщение с сайта</b> (%s):\n%s\n\nОтветьте в админке → «💬 Чаты». Ответ покажет и озвучит Nare." % (html.escape(who.strip()), html.escape(text))})
+
+
+def chats_list():
+    owner_purge()
+    rows = q("SELECT vid, MAX(id) AS last, SUM(CASE WHEN who='c' AND seen=0 THEN 1 ELSE 0 END) AS unread FROM owner_msg GROUP BY vid ORDER BY last DESC LIMIT 60")
+    links = {r["vid"]: r for r in q("SELECT vid,phone,name FROM vlink")}
+    out = []
+    for r in rows:
+        msgs = q("SELECT id,who,text,ts FROM owner_msg WHERE vid=? ORDER BY id DESC LIMIT 30", (r["vid"],))[::-1]
+        lk = links.get(r["vid"])
+        out.append({"vid": r["vid"], "unread": r["unread"] or 0, "msgs": msgs,
+                    "phone": lk["phone"] if lk else "", "name": lk["name"] if lk else ""})
+    return out
 
 
 # ---------------- ИИ-консультант (Google Gemini, бесплатный тариф) ----------------
@@ -1370,6 +1397,21 @@ class H(BaseHTTPRequestHandler):
                 _tr_busy.add(lang)
                 threading.Thread(target=translate_missing, args=(lang,), daemon=True).start()
             return self.send(200, {"names": names, "pending": pending})
+        if p == "/api/owner/inbox":
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            vid = valid_vid(qs.get("vid", [""])[0])
+            if not vid or limited(self.ip(), "oinbox", 90, 600):
+                return self.send(200, {"msgs": []})
+            try:
+                after = int(qs.get("after", ["0"])[0])
+            except ValueError:
+                after = 0
+            rows = q("SELECT id,text,ts FROM owner_msg WHERE vid=? AND who='o' AND id>? ORDER BY id LIMIT 20", (vid, after))
+            return self.send(200, {"msgs": rows})
+        if p == "/api/admin/chats":
+            if not self.admin():
+                return self.send(401, {"error": "auth"})
+            return self.send(200, {"chats": chats_list()})
         if p == "/api/schedule":
             return self.send(200, sched_public())
         if p == "/api/overrides":
@@ -1465,6 +1507,16 @@ class H(BaseHTTPRequestHandler):
             d = self.body(600000 if p == "/api/admin/upload" else 40000)
         except Exception:
             return self.send(400, {"error": "bad json"})
+        if p == "/api/owner/msg":
+            vid = valid_vid(d.get("vid"))
+            text = clean(d.get("text"), 500)
+            if not vid or len(text) < 2:
+                return self.send(400, {"ok": False})
+            if limited(ip, "omsg", 8, 600) or limited(vid, "omsgv", 20, 3600):
+                return self.send(429, {"ok": False, "error": "too many"})
+            q("INSERT INTO owner_msg(vid,who,text,ts,lang) VALUES(?,?,?,?,?)", (vid, "c", text, int(time.time()), clean(d.get("lang"), 5)), commit=True)
+            threading.Thread(target=owner_notify, args=(vid, text), daemon=True).start()
+            return self.send(200, {"ok": True})
         if p == "/api/hit":
             if limited(ip, "hit", 200, 600):
                 return self.send(200, {"ok": True})
@@ -1612,6 +1664,20 @@ class H(BaseHTTPRequestHandler):
             return self.send(401, {"error": "wrong"})
         if not self.admin():
             return self.send(401, {"error": "auth"})
+        if p == "/api/admin/chat/reply":
+            vid = valid_vid(d.get("vid"))
+            text = clean(d.get("text"), 600)
+            if not vid or not text:
+                return self.send(400, {"error": "empty"})
+            q("INSERT INTO owner_msg(vid,who,text,ts,seen) VALUES(?,?,?,?,1)", (vid, "o", text, int(time.time())), commit=True)
+            q("UPDATE owner_msg SET seen=1 WHERE vid=? AND who='c'", (vid,), commit=True)
+            return self.send(200, {"ok": True})
+        if p == "/api/admin/chat/read":
+            q("UPDATE owner_msg SET seen=1 WHERE vid=?", (valid_vid(d.get("vid")),), commit=True)
+            return self.send(200, {"ok": True})
+        if p == "/api/admin/chat/delete":
+            q("DELETE FROM owner_msg WHERE vid=?", (valid_vid(d.get("vid")),), commit=True)
+            return self.send(200, {"ok": True})
         if p == "/api/admin/schedule":
             sched_save(d.get("closed"), d.get("today"))
             return self.send(200, dict(sched_public(), ok=True))
