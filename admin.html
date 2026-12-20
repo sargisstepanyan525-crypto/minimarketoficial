@@ -234,8 +234,8 @@ setInterval(function(){if(document.getElementById('chats').style.display=='block
 
 var AC=[];
 function loadAc(){api('/api/admin/users').then(function(j){AC=j.users||[];drawAc()})}
-function drawAc(){var h='<p class="mut">Клиенты, зарегистрированные на сайте. Если клиент забыл пароль — задайте ему новый и сообщите по телефону.</p><div class="card"><b>Всего: '+AC.length+'</b></div>';
- AC.forEach(function(u,i){h+='<div class="card"><div class="row"><b>+995'+esc(u.phone)+'</b><span class="mut sp">'+esc(u.name)+'</span></div><div class="mut" style="font-size:12px;margin:4px 0">с '+new Date(u.created*1000).toLocaleDateString('ru-RU')+(u.last_login?' · заходил '+new Date(u.last_login*1000).toLocaleDateString('ru-RU'):'')+'</div><div class="row"><button class="g" onclick="acReset('+i+')">Новый пароль</button><button class="b" onclick="acDel('+i+')">Удалить</button></div></div>'});
+function drawAc(){var h='<p class="mut">Клиенты, вошедшие в кабинет через Telegram (номер подтверждён Telegram).</p><div class="card"><b>Всего: '+AC.length+'</b></div>';
+ AC.forEach(function(u,i){h+='<div class="card"><div class="row"><b>+995'+esc(u.phone)+'</b><span class="mut sp">'+esc(u.name)+'</span></div><div class="mut" style="font-size:12px;margin:4px 0">с '+new Date(u.created*1000).toLocaleDateString('ru-RU')+(u.last_login?' · заходил '+new Date(u.last_login*1000).toLocaleDateString('ru-RU'):'')+'</div><div class="row"><button class="b" onclick="acDel('+i+')">Удалить</button></div></div>'});
  document.getElementById('accs').innerHTML=h}
 function acReset(i){var p=prompt('Новый пароль для +995'+AC[i].phone+' (минимум 6 символов):');if(!p)return;api('/api/admin/user/reset',{phone:AC[i].phone,password:p}).then(function(j){alert(j.ok?'Готово. Сообщите клиенту новый пароль.':(j.error||'Ошибка'))})}
 function acDel(i){if(confirm('Удалить аккаунт +995'+AC[i].phone+'? Заказы и очки сохранятся.'))api('/api/admin/user/delete',{phone:AC[i].phone}).then(loadAc)}

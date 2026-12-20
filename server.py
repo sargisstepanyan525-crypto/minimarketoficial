@@ -126,6 +126,7 @@ db.execute("CREATE TABLE IF NOT EXISTS pinfo_tr(name TEXT, lang TEXT, h TEXT, da
 db.execute("CREATE TABLE IF NOT EXISTS name_tr(name TEXT, lang TEXT, text TEXT, PRIMARY KEY(name,lang))")
 db.execute("CREATE TABLE IF NOT EXISTS overrides(name TEXT PRIMARY KEY, price REAL, hidden INTEGER DEFAULT 0, soldout INTEGER DEFAULT 0)")
 db.execute("CREATE TABLE IF NOT EXISTS schedule(k TEXT PRIMARY KEY, v TEXT)")
+db.execute("CREATE TABLE IF NOT EXISTS login_nonce(nonce TEXT PRIMARY KEY, chat INTEGER DEFAULT 0, phone TEXT DEFAULT '', name TEXT DEFAULT '', created INTEGER, used INTEGER DEFAULT 0)")
 db.execute("CREATE TABLE IF NOT EXISTS users(phone TEXT PRIMARY KEY, name TEXT, salt TEXT, pw TEXT, created INTEGER, last_login INTEGER DEFAULT 0, consent INTEGER DEFAULT 1)")
 db.execute("CREATE TABLE IF NOT EXISTS owner_msg(id INTEGER PRIMARY KEY AUTOINCREMENT, vid TEXT, who TEXT, text TEXT, ts INTEGER, lang TEXT DEFAULT '', seen INTEGER DEFAULT 0)")
 db.execute("CREATE INDEX IF NOT EXISTS owner_msg_vid ON owner_msg(vid,id)")
@@ -1265,6 +1266,39 @@ def handle_customer_message(msg):
         tg("sendMessage", {"chat_id": chat, "text": stext("ka", "hello") + "\n" + stext("ru", "hello")})
 
 
+LOGIN_TXT = {
+    "ask": "🔐 Чтобы войти на сайт, нажмите кнопку ниже и поделитесь номером телефона. / საიტზე შესასვლელად დააჭირეთ ღილაკს და გააზიარეთ ნომერი.",
+    "btn": "📱 Поделиться номером / ნომრის გაზიარება",
+    "ok": "✅ Готово! Вернитесь на сайт — вход выполнен. / მზადაა! დაბრუნდით საიტზე.",
+    "bad": "⚠️ Нужен грузинский номер (5XX XXX XXX) и ваш собственный контакт. / საჭიროა ქართული ნომერი და თქვენი საკუთარი კონტაქტი.",
+    "old": "⏳ Ссылка устарела. Нажмите «Войти» на сайте ещё раз. / ბმული ვადაგასულია, სცადეთ თავიდან.",
+}
+
+
+def handle_login_start(msg, nonce):
+    chat = msg["chat"]["id"]
+    r = q("SELECT created,used FROM login_nonce WHERE nonce=?", (nonce,), one=True)
+    if not r or r["used"] or time.time() - r["created"] > 900:
+        return tg("sendMessage", {"chat_id": chat, "text": LOGIN_TXT["old"]})
+    q("UPDATE login_nonce SET chat=?, name=? WHERE nonce=?", (chat, clean(msg.get("from", {}).get("first_name"), 60), nonce), commit=True)
+    tg("sendMessage", {"chat_id": chat, "text": LOGIN_TXT["ask"], "reply_markup": {
+        "keyboard": [[{"text": LOGIN_TXT["btn"], "request_contact": True}]], "resize_keyboard": True, "one_time_keyboard": True}})
+
+
+def handle_login_contact(msg):
+    chat = msg["chat"]["id"]
+    c = msg["contact"]
+    phone = norm_phone(c.get("phone_number"))
+    if not phone or c.get("user_id") != msg.get("from", {}).get("id"):
+        return tg("sendMessage", {"chat_id": chat, "text": LOGIN_TXT["bad"], "reply_markup": {"remove_keyboard": True}})
+    r = q("SELECT nonce FROM login_nonce WHERE chat=? AND used=0 AND phone='' AND created>? ORDER BY created DESC LIMIT 1",
+          (chat, int(time.time()) - 900), one=True)
+    if not r:
+        return tg("sendMessage", {"chat_id": chat, "text": LOGIN_TXT["old"], "reply_markup": {"remove_keyboard": True}})
+    q("UPDATE login_nonce SET phone=? WHERE nonce=?", (phone, r["nonce"]), commit=True)
+    tg("sendMessage", {"chat_id": chat, "text": LOGIN_TXT["ok"], "reply_markup": {"remove_keyboard": True}})
+
+
 def auto_broadcast_loop():
     """3 раза в день (AUTO_HOURS, время Тбилиси) шлёт подписчикам список акций, если они есть."""
     while True:
@@ -1302,6 +1336,14 @@ def poll_telegram():
                 else:
                     tg("answerCallbackQuery", {"callback_query_id": cb["id"], "text": "Ошибка"})
             msg = u.get("message")
+            if msg and msg["chat"].get("type") == "private":
+                lm = re.match(r"/start\s+login_([0-9a-f]{16})$", (msg.get("text") or "").strip())
+                if lm:
+                    handle_login_start(msg, lm.group(1))
+                    continue
+                if msg.get("contact"):
+                    handle_login_contact(msg)
+                    continue
             if msg and msg.get("text") and str(msg["chat"]["id"]) != TG_CHAT and msg["chat"].get("type") == "private" and (
                     msg["text"].startswith("/start") or msg["text"].startswith("/stop")):
                 handle_customer_message(msg)
@@ -1443,6 +1485,26 @@ class H(BaseHTTPRequestHandler):
                 _tr_busy.add(lang)
                 threading.Thread(target=translate_missing, args=(lang,), daemon=True).start()
             return self.send(200, {"names": names, "pending": pending})
+        if p == "/api/user/tg/check":
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            nonce = re.sub(r"[^0-9a-f]", "", qs.get("nonce", [""])[0])[:32]
+            if limited(self.ip(), "tgcheck", 400, 600):
+                return self.send(429, {"ok": False, "error": "many"})
+            r = q("SELECT * FROM login_nonce WHERE nonce=?", (nonce,), one=True)
+            if not r or r["used"] or time.time() - r["created"] > 900:
+                return self.send(200, {"ok": False, "pending": False, "expired": True})
+            if not r["phone"]:
+                return self.send(200, {"ok": False, "pending": True})
+            q("UPDATE login_nonce SET used=1 WHERE nonce=?", (nonce,), commit=True)
+            u = q("SELECT * FROM users WHERE phone=?", (r["phone"],), one=True)
+            if not u:
+                salt = secrets.token_hex(16)
+                q("INSERT INTO users(phone,name,salt,pw,created,last_login,consent) VALUES(?,?,?,?,?,?,1)",
+                  (r["phone"], clean(r["name"], 60) or "Клиент", salt, secrets.token_hex(32), int(time.time()), int(time.time())), commit=True)
+                u = q("SELECT * FROM users WHERE phone=?", (r["phone"],), one=True)
+            else:
+                q("UPDATE users SET last_login=? WHERE phone=?", (int(time.time()), r["phone"]), commit=True)
+            return self.send(200, dict(user_profile(u), token=user_token(u)))
         if p == "/api/user/me":
             u = user_from_token(self.headers.get("Authorization", "").replace("Bearer ", ""))
             if not u:
@@ -1562,38 +1624,19 @@ class H(BaseHTTPRequestHandler):
             d = self.body(600000 if p == "/api/admin/upload" else 40000)
         except Exception:
             return self.send(400, {"error": "bad json"})
-        if p == "/api/user/register":
-            name = clean(d.get("name"), 60)
-            phone = norm_phone(d.get("phone"))
-            pw = str(d.get("password") or "")
-            if limited(ip, "ureg", 6, 3600):
+        if p in ("/api/user/register", "/api/user/login", "/api/user/password"):
+            return self.send(410, {"ok": False, "error": "gone"})
+        if p == "/api/user/tg/start":
+            if limited(ip, "tgstart", 12, 600):
                 return self.send(429, {"ok": False, "error": "many"})
-            if not name or len(name) < 2:
-                return self.send(400, {"ok": False, "error": "name"})
-            if not phone:
-                return self.send(400, {"ok": False, "error": "phone"})
-            if len(pw) < 6 or len(pw) > 64:
-                return self.send(400, {"ok": False, "error": "password"})
-            if not d.get("consent"):
-                return self.send(400, {"ok": False, "error": "consent"})
-            if q("SELECT 1 AS x FROM users WHERE phone=?", (phone,), one=True):
-                return self.send(409, {"ok": False, "error": "exists"})
-            salt = secrets.token_hex(16)
-            q("INSERT INTO users(phone,name,salt,pw,created,last_login,consent) VALUES(?,?,?,?,?,?,1)",
-              (phone, name, salt, pw_hash(pw, salt), int(time.time()), int(time.time())), commit=True)
-            u = q("SELECT * FROM users WHERE phone=?", (phone,), one=True)
-            return self.send(200, dict(user_profile(u), token=user_token(u)))
-        if p == "/api/user/login":
-            phone = norm_phone(d.get("phone"))
-            pw = str(d.get("password") or "")
-            if limited(ip, "ulogin", 20, 600) or (phone and limited(phone, "uloginp", 6, 600)):
-                return self.send(429, {"ok": False, "error": "many"})
-            u = q("SELECT * FROM users WHERE phone=?", (phone or "",), one=True)
-            if not u or not hmac.compare_digest(pw_hash(pw[:64], u["salt"]), u["pw"]):
-                return self.send(401, {"ok": False, "error": "wrong"})
-            q("UPDATE users SET last_login=? WHERE phone=?", (int(time.time()), phone), commit=True)
-            return self.send(200, dict(user_profile(u), token=user_token(u)))
-        if p in ("/api/user/password", "/api/user/delete", "/api/user/name"):
+            bot = bot_username()
+            if not bot:
+                return self.send(503, {"ok": False, "error": "net"})
+            nonce = secrets.token_hex(8)
+            q("INSERT INTO login_nonce(nonce,created) VALUES(?,?)", (nonce, int(time.time())), commit=True)
+            q("DELETE FROM login_nonce WHERE created<?", (int(time.time()) - 3600,), commit=True)
+            return self.send(200, {"ok": True, "nonce": nonce, "link": "https://t.me/%s?start=login_%s" % (bot, nonce)})
+        if p in ("/api/user/delete", "/api/user/name"):
             u = user_from_token(self.headers.get("Authorization", "").replace("Bearer ", ""))
             if not u:
                 return self.send(401, {"error": "auth"})
@@ -1605,19 +1648,9 @@ class H(BaseHTTPRequestHandler):
                     return self.send(400, {"ok": False, "error": "name"})
                 q("UPDATE users SET name=? WHERE phone=?", (nm, u["phone"]), commit=True)
                 return self.send(200, {"ok": True})
-            if not hmac.compare_digest(pw_hash(str(d.get("password") or "")[:64], u["salt"]), u["pw"]):
-                return self.send(401, {"ok": False, "error": "wrong"})
-            if p == "/api/user/delete":
-                q("DELETE FROM users WHERE phone=?", (u["phone"],), commit=True)
-                q("DELETE FROM vlink WHERE phone=?", (u["phone"],), commit=True)
-                return self.send(200, {"ok": True})
-            newpw = str(d.get("new") or "")
-            if len(newpw) < 6 or len(newpw) > 64:
-                return self.send(400, {"ok": False, "error": "password"})
-            salt = secrets.token_hex(16)
-            q("UPDATE users SET salt=?,pw=? WHERE phone=?", (salt, pw_hash(newpw, salt), u["phone"]), commit=True)
-            u = q("SELECT * FROM users WHERE phone=?", (u["phone"],), one=True)
-            return self.send(200, {"ok": True, "token": user_token(u)})
+            q("DELETE FROM users WHERE phone=?", (u["phone"],), commit=True)
+            q("DELETE FROM vlink WHERE phone=?", (u["phone"],), commit=True)
+            return self.send(200, {"ok": True})
         if p == "/api/owner/msg":
             vid = valid_vid(d.get("vid"))
             text = clean(d.get("text"), 500)
