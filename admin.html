@@ -61,8 +61,8 @@ label.t{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--mut)}
 <button onclick="toggleAdd()" style="width:100%;margin-bottom:10px">➕ Добавить новый товар</button>
 <div id="addf" class="card" style="display:none"><b>Новый товар</b>
 <div style="height:8px"></div><input id="an" placeholder="Название товара">
-<div style="height:8px"></div><input id="ap" type="number" step="0.01" inputmode="decimal" placeholder="Цена, ₾">
-<div style="height:8px"></div><input id="as" type="number" inputmode="numeric" placeholder="Сколько штук есть (пусто = не считать)">
+<div style="height:8px"></div><input id="ap" type="number" step="0.01" inputmode="decimal" placeholder="Цена, ₾ (для «Скоро» можно пусто)">
+<div style="height:8px"></div><label class="t"><input type="checkbox" style="width:auto" id="asoon"> ⏳ «Скоро в продаже» (клиенты видят, но пока заказать нельзя)</label><div style="height:6px"></div><input id="asoont" placeholder="Когда ожидается, напр.: 25.12 или «в январе» (необязательно)" maxlength="60"><div style="height:8px"></div><input id="as" type="number" inputmode="numeric" placeholder="Сколько штук есть (пусто = не считать)">
 <div style="height:8px"></div>
 <div style="height:8px"></div><label class="mut">Фото товара (из галереи или камера):</label>
 <input id="af" type="file" accept="image/*" onchange="prevImg(this,'apv')"><img id="apv" style="display:none;max-width:120px;border-radius:10px;margin-top:8px">
@@ -141,8 +141,8 @@ function shrink(file){return new Promise(function(res,rej){var im=new Image();im
  res(c.toDataURL('image/jpeg',0.8))};im.onerror=function(){rej()};im.src=URL.createObjectURL(file)})}
 function upload(file){return shrink(file).then(function(d){return api('/api/admin/upload',{data:d})})}
 function addP(){var err=document.getElementById('aerr');err.textContent='';var f=document.getElementById('af').files[0];
- var go=function(img){api('/api/admin/add',{name:document.getElementById('an').value,price:document.getElementById('ap').value,stock:document.getElementById('as').value,image:img||''}).then(function(j){
-  if(j.ok){['an','ap','as','af'].forEach(function(i){document.getElementById(i).value=''});document.getElementById('apv').style.display='none';toggleAdd();load()}else err.textContent=j.error||'Ошибка'})};
+ var go=function(img){api('/api/admin/add',{name:document.getElementById('an').value,price:document.getElementById('ap').value,stock:document.getElementById('as').value,image:img||'',soon:document.getElementById('asoon').checked,soon_text:document.getElementById('asoont').value}).then(function(j){
+  if(j.ok){['an','ap','as','af','asoont'].forEach(function(i){document.getElementById(i).value=''});document.getElementById('asoon').checked=false;document.getElementById('apv').style.display='none';toggleAdd();load()}else err.textContent=j.error||'Ошибка'})};
  if(f){upload(f).then(function(j){if(j.ok)go(j.image);else err.textContent=j.error||'Фото не загрузилось'}).catch(function(){err.textContent='Не удалось прочитать фото'})}else go('')}
 function drawP(){var f=document.getElementById('f').value.toLowerCase(),h='';
  document.getElementById('chips').innerHTML=FLS.map(function(c){return '<button class="chip'+(FL==c[0]?' on':'')+'" onclick="setF(\''+c[0]+'\')">'+c[1]+'</button>'}).join('');
@@ -152,7 +152,7 @@ function drawP(){var f=document.getElementById('f').value.toLowerCase(),h='';
   var base=p.added?'':'<small>цена в каталоге: '+p.price.toFixed(2)+' ₾</small>';
   var pv=p.added?p.price:(p.price_ov||''),ph=p.added?'':p.price.toFixed(2);
   var img=p.added&&p.image?'<img class="th" src="'+esc(p.image)+'">':'';
-  var bds=(p.added?'<span class="bd g">мой</span>':'')+(p.hidden?'<span class="bd r">скрыт</span>':'')+(p.sale?'<span class="bd y">🔥 акция '+p.sale.toFixed(2)+(p.sale_until?' до '+esc(p.sale_until):'')+'</span>':'')+(out?'<span class="bd r">нет в наличии</span>':'')+(low?'<span class="bd y">мало: '+p.stock+'</span>':(p.stock!=null&&!out?'<span class="bd">осталось: '+p.stock+'</span>':''));
+  var bds=(p.added?'<span class="bd g">мой</span>':'')+(p.soon?'<span class="bd y">⏳ скоро'+(p.soon!='1'?': '+esc(p.soon):'')+'</span>':'')+(p.hidden?'<span class="bd r">скрыт</span>':'')+(p.sale?'<span class="bd y">🔥 акция '+p.sale.toFixed(2)+(p.sale_until?' до '+esc(p.sale_until):'')+'</span>':'')+(out?'<span class="bd r">нет в наличии</span>':'')+(low?'<span class="bd y">мало: '+p.stock+'</span>':(p.stock!=null&&!out?'<span class="bd">осталось: '+p.stock+'</span>':''));
   h+='<div class="card"><div class="p"><div class="row">'+img+'<div>'+esc(p.name)+base+'<div>'+bds+'</div></div></div><input type="number" step="0.01" inputmode="decimal" value="'+pv+'" placeholder="'+ph+'" id="pp'+i+'"></div>'
   +'<div class="row" style="margin-top:8px"><label class="t">Остаток<input class="n" type="number" inputmode="numeric" id="pk'+i+'" value="'+(p.stock==null?'':p.stock)+'" placeholder="—"></label>'
   +'<label class="t"><input type="checkbox" style="width:auto" id="ps'+i+'"'+(p.soldout?' checked':'')+'> нет в наличии</label><label class="t"><input type="checkbox" style="width:auto" id="ph'+i+'"'+(p.hidden?' checked':'')+'> скрыть</label></div>'
@@ -161,7 +161,7 @@ function drawP(){var f=document.getElementById('f').value.toLowerCase(),h='';
   +'</div>'
   +'<details style="margin-top:8px"><summary class="mut" style="cursor:pointer">🧾 Состав'+((PI[p.name]||{}).composition?' ✓':(DR[p.name]?' 🪄':''))+'</summary>'
   +((DR[p.name]&&!(PI[p.name]||{}).composition)?'<div class="warn" style="margin-top:6px">🪄 Черновик ИИ (проверьте по упаковке): '+esc(DR[p.name])+'<div class="row" style="margin-top:6px"><button onclick="takeDR('+i+')">✓ Принять</button><button class="b" onclick="dropDR('+i+')">✕</button></div></div>':'')
-  +countryHtml(i,p)+catHtml(i,p)
+  +countryHtml(i,p)+catHtml(i,p)+soonHtml(i,p)
   +'<label class="t">Состав (как написано на упаковке)<textarea id="pi2_'+i+'" rows="3" style="width:100%" placeholder="Например: пшеничная мука, вода, соль, дрожжи">'+esc((PI[p.name]||{}).composition||'')+'</textarea></label>'
   +'<button onclick="savePI('+i+')" style="margin-top:6px">Сохранить состав</button></details>'
   +'<div class="row" style="margin-top:8px">'+(p.added?'<label class="g" style="padding:9px 13px;border-radius:10px;background:#1f2c52">📷 Фото<input type="file" accept="image/*" style="display:none" onchange="chImg('+i+',this)"></label>':'')
@@ -244,4 +244,11 @@ var CATS={};
 function loadCats(){fetch('/api/overrides').then(function(r){return r.json()}).then(function(j){CATS=j.cats||{};if(PR.length)drawP()}).catch(function(){})}
 function catHtml(i,p){var c=CATS[p.name]||'';return '<label class="t" style="margin-top:6px">Раздел (18+) <select onchange="setCat('+i+',this.value)"><option value="">Авто (по названию)</option><option value="alcohol"'+(c=='alcohol'?' selected':'')+'>🍷 Алкоголь</option><option value="tobacco"'+(c=='tobacco'?' selected':'')+'>🚬 Табак</option><option value="normal"'+(c=='normal'?' selected':'')+'>Обычный товар (не 18+)</option></select></label>'}
 function setCat(i,v){var p=PR[i];if(!p)return;api('/api/admin/cat',{name:p.name,cat:v}).then(function(j){if(j.cats)CATS=j.cats;else alert('Ошибка')})}
+
+function soonHtml(i,p){if(!p.added)return '';
+ if(p.soon)return '<div class="warn" style="margin-top:6px">⏳ Скоро в продаже'+(p.soon!='1'?': '+esc(p.soon):'')+'<div class="row" style="margin-top:6px"><button onclick="soonGo('+i+')">✓ Поставить в продажу</button><button class="g" onclick="soonEdit('+i+')">Изменить срок</button></div></div>';
+ return '<div style="margin-top:6px"><button class="g" onclick="soonSet('+i+')">⏳ Сделать «Скоро»</button></div>'}
+function soonSet(i){var t=prompt('Когда ожидается? (например 25.12 или «в январе»; можно оставить пустым)','');if(t===null)return;api('/api/admin/soon',{name:PR[i].name,soon:t||'1'}).then(function(j){j.ok?load():alert(j.error||'Ошибка')})}
+function soonEdit(i){var t=prompt('Новый срок:',PR[i].soon=='1'?'':PR[i].soon);if(t===null)return;api('/api/admin/soon',{name:PR[i].name,soon:t||'1'}).then(function(j){j.ok?load():alert(j.error||'Ошибка')})}
+function soonGo(i){var pr=PR[i].price>0?'':prompt('Цена, ₾:');if(PR[i].price<=0&&!pr)return;api('/api/admin/soon',{name:PR[i].name,soon:'',price:pr||''}).then(function(j){j.ok?load():alert(j.error||'Ошибка')})}
 </script></body></html>

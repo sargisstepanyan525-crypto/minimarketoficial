@@ -331,13 +331,14 @@ function applyProductFilters() {
     const sortMode = sortSelect ? sortSelect.value : 'default';
 
     let list = allProducts;
+    list = (activeCategory === 'soon') ? list.filter(p => p.soon) : list.filter(p => !p.soon);
     const ageOk = window.mmAgeOk && window.mmAgeOk();
     if (RESTRICTED.indexOf(activeCategory) < 0 && !ageOk) {
         list = list.filter(p => RESTRICTED.indexOf(categorize(p.name)) < 0);
     }
     if (activeCategory === 'favorites') {
         list = list.filter(p => favoriteProducts.has(p.name));
-    } else if (activeCategory !== 'all') {
+    } else if (activeCategory !== 'all' && activeCategory !== 'soon') {
         list = list.filter(p => categorize(p.name) === activeCategory);
     }
     if (query) {
@@ -507,7 +508,7 @@ function renderProducts(products) {
 
     products.forEach((item, i) => {
         const card = document.createElement('div');
-        card.className = 'product-card' + (item.soldout ? ' sold-out' : '');
+        card.className = 'product-card' + (item.soldout ? ' sold-out' : '') + (item.soon ? ' coming-soon' : '');
         if (item.soldout) card.style.opacity = '0.55';
         const safeName = item.name.replace(/'/g, "\\'");
         const displayName = getProductDisplayName(item.name);
@@ -522,19 +523,20 @@ function renderProducts(products) {
             </div>
             ${originBadge}
             ${item.oldPrice ? `<div style="position:absolute;top:8px;left:8px;background:#ef4444;color:#fff;font-weight:800;font-size:12px;padding:3px 8px;border-radius:8px;z-index:2">🔥 -${Math.round((1 - item.price / item.oldPrice) * 100)}%</div>` : ''}
+            ${item.soon ? `<div class="soon-badge" style="position:absolute;top:8px;left:8px;background:#f59e0b;color:#fff;font-weight:800;font-size:12px;padding:3px 9px;border-radius:8px;z-index:2">⏳ ${(item.soon && item.soon !== '1') ? mmEsc(item.soon) : t('soon_label')}</div>` : ''}
             <div class="product-title">${displayName}</div>
             ${mmCompHtml(item.name)}
             ${(!item.soldout && item.stock !== null && item.stock !== undefined && item.stock <= 5) ? `<div style="color:#fbbf24;font-size:12px;font-weight:700;text-align:center;margin:2px 0">${lowStockLabel(item.stock)}</div>` : ''}
-            <div class="qty-stepper">
+            ${item.soon ? '' : `<div class="qty-stepper">
                 <button type="button" class="qty-btn" onclick="adjustQty(${i}, -1)">-</button>
                 <span class="qty-value" id="qty-${i}">1</span>
                 <button type="button" class="qty-btn" onclick="adjustQty(${i}, 1)">+</button>
-            </div>
+            </div>`}
             <div class="product-footer">
-                <div class="product-price">${item.oldPrice ? `<s style="opacity:.6;font-size:.75em;margin-right:4px">${Number(item.oldPrice).toFixed(2)}</s><span style="color:#f87171">${Number(item.price).toFixed(2)} ₾</span>` : `${Number(item.price).toFixed(2)} ₾`}</div>
-                <button type="button" class="add-to-cart-btn"${item.soldout ? ' disabled' : ''} onclick="addToCartWithQty(this, ${i}, '${safeName}', ${item.price})">
+                <div class="product-price">${(item.soon && !Number(item.price)) ? '' : item.oldPrice ? `<s style="opacity:.6;font-size:.75em;margin-right:4px">${Number(item.oldPrice).toFixed(2)}</s><span style="color:#f87171">${Number(item.price).toFixed(2)} ₾</span>` : `${Number(item.price).toFixed(2)} ₾`}</div>
+                ${item.soon ? `<button type="button" class="add-to-cart-btn soon-btn" disabled>⏳ ${t('soon_label')}</button>` : `<button type="button" class="add-to-cart-btn"${item.soldout ? ' disabled' : ''} onclick="addToCartWithQty(this, ${i}, '${safeName}', ${item.price})">
                     ${item.soldout ? soldOutLabel() : `<i class="fa-solid fa-cart-plus"></i> ${t('add_to_cart_btn')}`}
-                </button>
+                </button>`}
             </div>
         `;
         container.appendChild(card);
@@ -1108,6 +1110,7 @@ async function loadOverrides() {
         }
         if (!data) return;
         window.MM_CATS = data.cats || {};
+        try { const sc = document.querySelector('.category-chip[data-category="soon"]'); if (sc) sc.style.display = (data.added || []).some(a => a.soon) ? '' : 'none'; } catch (e) { }
         const ov = data.items || {};
         const hasStock = v => v !== null && v !== undefined;
         allProducts = allProducts
@@ -1130,6 +1133,7 @@ async function loadOverrides() {
         (data.added || []).forEach(a => {
             if (known.has(a.name)) return;
             allProducts.unshift({
+                soon: a.soon || '',
                 name: a.name,
                 price: (a.sale && Number(a.sale) < Number(a.price)) ? Number(a.sale) : Number(a.price),
                 oldPrice: (a.sale && Number(a.sale) < Number(a.price)) ? Number(a.price) : null,

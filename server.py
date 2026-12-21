@@ -152,6 +152,11 @@ db.execute("""CREATE TABLE IF NOT EXISTS broadcasts(
 db.execute("""CREATE TABLE IF NOT EXISTS added(
   name TEXT PRIMARY KEY, price REAL, image TEXT DEFAULT '', stock INTEGER, soldout INTEGER DEFAULT 0,
   hidden INTEGER DEFAULT 0, created INTEGER)""")
+for _c in ("soon TEXT DEFAULT ''", "sale REAL", "sale_until INTEGER"):
+    try:
+        db.execute("ALTER TABLE added ADD COLUMN %s" % _c)
+    except sqlite3.OperationalError:
+        pass
 db.commit()
 IMG_DIR = os.path.join(BASE, "img")
 os.makedirs(IMG_DIR, exist_ok=True)
@@ -417,6 +422,12 @@ def shop_info():
         extra = sched_prompt()
     except Exception:
         extra = ""
+    try:
+        soon = [a["name"] + ((" (" + a["soon"] + ")") if a["soon"] not in ("", "1") else "") for a in added_rows() if a["soon"] and not a["hidden"]][:10]
+    except Exception:
+        soon = []
+    if soon:
+        extra = (extra + "\n" if extra else "") + "СКОРО В ПРОДАЖЕ (пока заказать нельзя, они в разделе «Скоро»): " + ", ".join(soon) + "."
     return base + ("\nВАЖНО СЕЙЧАС:\n" + extra if extra else "")
 
 
@@ -445,7 +456,7 @@ def sellable_products():
         out.append({"name": c["name"], "price": price, "old": old, "out": bool(o.get("soldout")) or (o.get("stock") is not None and o["stock"] <= 0),
                     "stock": o.get("stock"), "image": ""})
     for a in added_rows():
-        if a["hidden"]:
+        if a["hidden"] or a["soon"]:
             continue
         price, old = a["price"], None
         if sale_active(a["sale"], a["sale_until"]):
@@ -1563,7 +1574,7 @@ class H(BaseHTTPRequestHandler):
                 if a["hidden"]:
                     continue
                 act = sale_active(a["sale"], a["sale_until"])
-                add.append({"name": a["name"], "price": a["price"], "image": a["image"], "stock": a["stock"], "soldout": bool(a["soldout"]),
+                add.append({"name": a["name"], "price": a["price"], "image": a["image"], "stock": a["stock"], "soldout": bool(a["soldout"]), "soon": a["soon"] or "",
                             "sale": a["sale"] if act else None, "sale_until": until_to_date(a["sale_until"]) if act else ""})
             return self.send(200, {"items": overrides(), "added": add, "cats": cats_map()})
         if p.startswith("/img/"):
@@ -1615,7 +1626,7 @@ class H(BaseHTTPRequestHandler):
                       "sale": ov.get(c["name"], {}).get("sale"), "sale_until": ov.get(c["name"], {}).get("sale_until", "")}
                      for c in catalog()]
             mine = [{"name": a["name"], "price": a["price"], "price_ov": None, "hidden": bool(a["hidden"]), "soldout": bool(a["soldout"]),
-                     "stock": a["stock"], "added": True, "image": a["image"],
+                     "stock": a["stock"], "added": True, "image": a["image"], "soon": a["soon"] or "",
                      "sale": a["sale"] if sale_active(a["sale"], a["sale_until"]) else None,
                      "sale_until": until_to_date(a["sale_until"]) if sale_active(a["sale"], a["sale_until"]) else ""} for a in added_rows()]
             return self.send(200, {"items": mine + items})
@@ -1981,21 +1992,40 @@ class H(BaseHTTPRequestHandler):
             return self.send(200, {"ok": True, "notified": notified})
         if p == "/api/admin/add":
             name = clean(d.get("name"), 150).strip()
+            soon = clean(d.get("soon_text"), 60).strip() or "1" if d.get("soon") else ""
             try:
-                price = round(float(d.get("price")), 2)
+                price = round(float(d.get("price")), 2) if str(d.get("price") or "").strip() else (0 if soon else None)
             except (TypeError, ValueError):
+                price = None
+            if price is None:
                 return self.send(400, {"error": "Укажите цену"})
-            if not name or price <= 0 or price > 100000:
+            if not name or price < 0 or (price == 0 and not soon) or price > 100000:
                 return self.send(400, {"error": "Проверьте название и цену"})
             if name in {c["name"] for c in catalog()} or name in {a["name"] for a in added_rows()}:
                 return self.send(400, {"error": "Такой товар уже есть"})
             image = clean(d.get("image"), 80)
             if image and not re.fullmatch(r"/img/[a-f0-9]{16}\.jpg", image):
                 image = ""
-            q("INSERT INTO added(name,price,image,stock,soldout,hidden,created) VALUES(?,?,?,?,0,0,?)",
-              (name, price, image, parse_stock(d.get("stock")), int(time.time())), commit=True)
-            notified = start_broadcast("new", new_builder(name, price)) if d.get("notify") and not is_restricted(name) else 0
+            q("INSERT INTO added(name,price,image,stock,soldout,hidden,created,soon) VALUES(?,?,?,?,0,0,?,?)",
+              (name, price, image, parse_stock(d.get("stock")), int(time.time()), soon), commit=True)
+            notified = start_broadcast("new", new_builder(name, price)) if d.get("notify") and not soon and not is_restricted(name) else 0
             return self.send(200, {"ok": True, "notified": notified})
+        if p == "/api/admin/soon":
+            name = clean(d.get("name"), 150)
+            row = q("SELECT price FROM added WHERE name=?", (name,), one=True)
+            if not row:
+                return self.send(400, {"error": "Только для добавленных вами товаров"})
+            if d.get("soon") in (None, False, ""):
+                try:
+                    price = round(float(d.get("price")), 2) if str(d.get("price") or "").strip() else row["price"]
+                except (TypeError, ValueError):
+                    price = 0
+                if not price or price <= 0:
+                    return self.send(400, {"error": "Укажите цену, чтобы поставить в продажу"})
+                q("UPDATE added SET soon='', price=? WHERE name=?", (price, name), commit=True)
+            else:
+                q("UPDATE added SET soon=? WHERE name=?", (clean(d.get("soon"), 60).strip() or "1", name), commit=True)
+            return self.send(200, {"ok": True})
         if p == "/api/admin/remove":
             name = clean(d.get("name"), 150)
             if name in {a["name"] for a in added_rows()}:
