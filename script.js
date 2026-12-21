@@ -264,7 +264,12 @@ function toggleFavorite(btnEl, name) {
 
 // Lightweight keyword-based categorizer - the catalog has no category field, so a
 // product's name decides its bucket. Order matters: first matching bucket wins.
+// Разделы 18+ (алкоголь, табак): определяются по названию; владелец может задать раздел вручную в админке (MM_CATS).
+window.MM_CATS = window.MM_CATS || {};
+const RESTRICTED = ['alcohol', 'tobacco'];
 const CATEGORY_RULES = [
+    { code: 'tobacco', keys: ['სიგარეტ', 'თამბაქ', 'სიგარა', 'ტუტუნ', 'სანთებელა', 'ვინსტონ', 'მალბორო', 'პარლამენტ', 'კემელ', 'ბონდ', 'დავიდოფ', 'როტმან', 'ჩესტერ', 'იქოს', 'ჰითს', 'ტერეა', 'სიგარილ', 'cigarett', 'marlboro', 'winston', 'camel', 'parliament', 'kent', 'davidoff', 'rothmans', 'chesterfield', 'iqos', 'heets', 'terea', 'сигарет', 'табак', 'сигар'] },
+    { code: 'alcohol', keys: ['ღვინო', 'ღვინის', 'არაყი', 'ჭაჭა', 'ლუდი', 'კონიაკ', 'ვისკი', 'შამპანური', 'ლიქიორ', 'ვერმუტ', 'რაქი', 'ჯინი', 'ტეკილა', 'რომი', 'სიდრი', 'ბრენდი', 'ჩაჩა', 'შუშხუნა', 'ბრენდ', 'wine', 'vodka', 'whisk', 'cognac', 'brandy', 'beer', 'champagne', 'liqueur', 'gin ', 'rum ', 'tequila', 'водка', 'вино', 'пиво', 'коньяк', 'виски', 'шампанск', 'ликёр', 'ликер', 'чача'] },
     { code: 'drinks', keys: ['წყალი', 'კოკ-კოლა', 'ფანტა', 'არაყი', 'ლუდი', 'წვენი', 'ენერგეტიკული', 'ყავა'] },
     { code: 'meat_dairy', keys: ['ხორც', 'ქათმის', 'ღორის', 'სუჯუხი', 'ბასტურმა', 'ხიზილალა', 'რძის', 'ერბო', 'სპრედი'] },
     { code: 'sweets', keys: ['შოკოლად', 'ვაფლი', 'ჩირის', 'მზესუმზირა', 'ჩიფსი'] },
@@ -304,6 +309,14 @@ function getOriginBadgeHtml(name) {
 }
 
 function categorize(name) {
+    const forced = window.MM_CATS && window.MM_CATS[name];
+    if (forced === 'normal') {
+        // владелец явно указал «обычный товар»: пропускаем правила 18+
+        const n0 = name.toLowerCase();
+        for (const rule of CATEGORY_RULES) { if (RESTRICTED.indexOf(rule.code) < 0 && rule.keys.some(k => n0.includes(k))) return rule.code; }
+        return 'pantry';
+    }
+    if (forced === 'alcohol' || forced === 'tobacco') return forced;
     const n = name.toLowerCase();
     for (const rule of CATEGORY_RULES) {
         if (rule.keys.some(k => n.includes(k))) return rule.code;
@@ -318,6 +331,10 @@ function applyProductFilters() {
     const sortMode = sortSelect ? sortSelect.value : 'default';
 
     let list = allProducts;
+    const ageOk = window.mmAgeOk && window.mmAgeOk();
+    if (RESTRICTED.indexOf(activeCategory) < 0 && !ageOk) {
+        list = list.filter(p => RESTRICTED.indexOf(categorize(p.name)) < 0);
+    }
     if (activeCategory === 'favorites') {
         list = list.filter(p => favoriteProducts.has(p.name));
     } else if (activeCategory !== 'all') {
@@ -371,9 +388,14 @@ document.addEventListener("DOMContentLoaded", () => {
     // 2b. Category chips
     document.querySelectorAll('.category-chip').forEach(chip => {
         chip.addEventListener('click', () => {
+            const wanted = chip.getAttribute('data-category');
+            if (RESTRICTED.indexOf(wanted) >= 0 && !(window.mmAgeOk && window.mmAgeOk()) && window.mmAgeGate) {
+                window.mmAgeGate(function () { chip.click(); });
+                return;
+            }
             document.querySelectorAll('.category-chip').forEach(c => c.classList.remove('active'));
             chip.classList.add('active');
-            activeCategory = chip.getAttribute('data-category');
+            activeCategory = wanted;
             applyProductFilters();
         });
     });
@@ -870,7 +892,8 @@ function buildRecapMessage() {
     const itemCount = cart.reduce((sum, item) => sum + item.qty, 0);
     const zoneText = MM_PICKUP_ONLY ? t('zone_pickup') : (collectedData.zoneChoice === "village" ? collectedData.village : t('zone_city'));
 
-    return t('recap_intro')
+    const restrictedInCart = cart.some(i => RESTRICTED.indexOf(categorize(i.name)) >= 0);
+    return (restrictedInCart ? t('age_note') + '\n\n' : '') + t('recap_intro')
         .replace('{name}', collectedData.fullName || '')
         .replace('{count}', itemCount)
         .replace('{zone}', zoneText)
@@ -1084,6 +1107,7 @@ async function loadOverrides() {
             try { data = JSON.parse(localStorage.getItem('mm_ovr') || 'null'); } catch (e3) { data = null; }
         }
         if (!data) return;
+        window.MM_CATS = data.cats || {};
         const ov = data.items || {};
         const hasStock = v => v !== null && v !== undefined;
         allProducts = allProducts

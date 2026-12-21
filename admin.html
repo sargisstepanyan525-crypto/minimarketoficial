@@ -121,7 +121,7 @@ function lRed(){if(confirm('Списать награду у +995'+document.getE
 function delS(ph){if(confirm('Удалить подписчика +995'+ph+'?'))api('/api/admin/subscriber/delete',{phone:ph}).then(loadS)}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function loadO(){return api('/api/admin/orders').then(function(j){OR=j.orders;ST=j.statuses;drawO()})}
-function load(){loadO();api('/api/admin/products').then(function(j){PR=j.items;drawP()})}
+function load(){loadO();loadCats();api('/api/admin/products').then(function(j){PR=j.items;drawP()})}
 function drawO(){var h='';if(!OR.length)h='<p class="mut">Заказов пока нет</p>';
  OR.forEach(function(o){var d=new Date(o.created*1000).toLocaleString('ru-RU',{timeZone:'Asia/Tbilisi'});
   h+='<div class="card"><div class="row"><b>№'+o.id+'</b><span class="st '+o.status+'">'+esc(ST[o.status]||o.status)+'</span><span class="sp"></span><span class="mut">'+d+'</span></div>'
@@ -161,7 +161,7 @@ function drawP(){var f=document.getElementById('f').value.toLowerCase(),h='';
   +'</div>'
   +'<details style="margin-top:8px"><summary class="mut" style="cursor:pointer">🧾 Состав'+((PI[p.name]||{}).composition?' ✓':(DR[p.name]?' 🪄':''))+'</summary>'
   +((DR[p.name]&&!(PI[p.name]||{}).composition)?'<div class="warn" style="margin-top:6px">🪄 Черновик ИИ (проверьте по упаковке): '+esc(DR[p.name])+'<div class="row" style="margin-top:6px"><button onclick="takeDR('+i+')">✓ Принять</button><button class="b" onclick="dropDR('+i+')">✕</button></div></div>':'')
-  +countryHtml(i,p)
+  +countryHtml(i,p)+catHtml(i,p)
   +'<label class="t">Состав (как написано на упаковке)<textarea id="pi2_'+i+'" rows="3" style="width:100%" placeholder="Например: пшеничная мука, вода, соль, дрожжи">'+esc((PI[p.name]||{}).composition||'')+'</textarea></label>'
   +'<button onclick="savePI('+i+')" style="margin-top:6px">Сохранить состав</button></details>'
   +'<div class="row" style="margin-top:8px">'+(p.added?'<label class="g" style="padding:9px 13px;border-radius:10px;background:#1f2c52">📷 Фото<input type="file" accept="image/*" style="display:none" onchange="chImg('+i+',this)"></label>':'')
@@ -239,4 +239,9 @@ function drawAc(){var h='<p class="mut">Клиенты, вошедшие в ка
  document.getElementById('accs').innerHTML=h}
 function acReset(i){var p=prompt('Новый пароль для +995'+AC[i].phone+' (минимум 6 символов):');if(!p)return;api('/api/admin/user/reset',{phone:AC[i].phone,password:p}).then(function(j){alert(j.ok?'Готово. Сообщите клиенту новый пароль.':(j.error||'Ошибка'))})}
 function acDel(i){if(confirm('Удалить аккаунт +995'+AC[i].phone+'? Заказы и очки сохранятся.'))api('/api/admin/user/delete',{phone:AC[i].phone}).then(loadAc)}
+
+var CATS={};
+function loadCats(){fetch('/api/overrides').then(function(r){return r.json()}).then(function(j){CATS=j.cats||{};if(PR.length)drawP()}).catch(function(){})}
+function catHtml(i,p){var c=CATS[p.name]||'';return '<label class="t" style="margin-top:6px">Раздел (18+) <select onchange="setCat('+i+',this.value)"><option value="">Авто (по названию)</option><option value="alcohol"'+(c=='alcohol'?' selected':'')+'>🍷 Алкоголь</option><option value="tobacco"'+(c=='tobacco'?' selected':'')+'>🚬 Табак</option><option value="normal"'+(c=='normal'?' selected':'')+'>Обычный товар (не 18+)</option></select></label>'}
+function setCat(i,v){var p=PR[i];if(!p)return;api('/api/admin/cat',{name:p.name,cat:v}).then(function(j){if(j.cats)CATS=j.cats;else alert('Ошибка')})}
 </script></body></html>
