@@ -126,6 +126,9 @@ db.execute("CREATE TABLE IF NOT EXISTS pinfo_tr(name TEXT, lang TEXT, h TEXT, da
 db.execute("CREATE TABLE IF NOT EXISTS name_tr(name TEXT, lang TEXT, text TEXT, PRIMARY KEY(name,lang))")
 db.execute("CREATE TABLE IF NOT EXISTS overrides(name TEXT PRIMARY KEY, price REAL, hidden INTEGER DEFAULT 0, soldout INTEGER DEFAULT 0)")
 db.execute("CREATE TABLE IF NOT EXISTS schedule(k TEXT PRIMARY KEY, v TEXT)")
+db.execute("CREATE TABLE IF NOT EXISTS game_play(vid TEXT, day TEXT, score INTEGER, coins INTEGER, ts INTEGER, PRIMARY KEY(vid,day))")
+db.execute("CREATE TABLE IF NOT EXISTS game_nick(vid TEXT PRIMARY KEY, nick TEXT)")
+db.execute("CREATE TABLE IF NOT EXISTS game_prize(code TEXT PRIMARY KEY, vid TEXT, need INTEGER, text TEXT, ts INTEGER, used INTEGER DEFAULT 0, used_ts INTEGER DEFAULT 0, UNIQUE(vid,need))")
 db.execute("CREATE TABLE IF NOT EXISTS login_nonce(nonce TEXT PRIMARY KEY, chat INTEGER DEFAULT 0, phone TEXT DEFAULT '', name TEXT DEFAULT '', created INTEGER, used INTEGER DEFAULT 0)")
 db.execute("CREATE TABLE IF NOT EXISTS users(phone TEXT PRIMARY KEY, name TEXT, salt TEXT, pw TEXT, created INTEGER, last_login INTEGER DEFAULT 0, consent INTEGER DEFAULT 1)")
 db.execute("CREATE TABLE IF NOT EXISTS owner_msg(id INTEGER PRIMARY KEY AUTOINCREMENT, vid TEXT, who TEXT, text TEXT, ts INTEGER, lang TEXT DEFAULT '', seen INTEGER DEFAULT 0)")
@@ -399,6 +402,50 @@ def is_restricted(name):
         return False
     n = str(name).lower()
     return any(k in n for k in RESTRICTED_KEYS)
+
+
+# ---------------- Новогодняя игра «Лови подарки»: коины, рейтинг, призы от владельца ----------------
+GAME_DEFAULT = {"on": True, "end": "2027-01-14", "daily_max": 30,
+                "prizes": [{"need": 100, "text": "Подарок от магазина (конфета)"}, {"need": 300, "text": "Скидка 1 ₾ на покупку"}, {"need": 600, "text": "Подарок на 3 ₾ на выбор"}]}
+
+
+def game_cfg():
+    r = q("SELECT v FROM schedule WHERE k='game'", one=True)
+    try:
+        d = json.loads(r["v"]) if r else {}
+    except (ValueError, TypeError):
+        d = {}
+    cfg = dict(GAME_DEFAULT)
+    if isinstance(d, dict):
+        cfg.update({k: d[k] for k in ("on", "end", "daily_max", "prizes") if k in d})
+    return cfg
+
+
+def game_active(cfg=None):
+    cfg = cfg or game_cfg()
+    return bool(cfg.get("on")) and tb_today() <= str(cfg.get("end", ""))
+
+
+def game_total(vid):
+    r = q("SELECT COALESCE(SUM(coins),0) AS n FROM game_play WHERE vid=?", (vid,), one=True)
+    return int(r["n"]) if r else 0
+
+
+def game_sig(vid, ts):
+    return hmac.new(SECRET, ("game|%s|%s" % (vid, ts)).encode(), hashlib.sha256).hexdigest()[:20]
+
+
+def game_state(vid):
+    cfg = game_cfg()
+    today = tb_today()
+    top = q("SELECT g.vid AS vid, SUM(g.coins) AS c, COALESCE(n.nick,'') AS nick FROM game_play g LEFT JOIN game_nick n ON n.vid=g.vid GROUP BY g.vid ORDER BY c DESC LIMIT 10")
+    played = q("SELECT coins FROM game_play WHERE vid=? AND day=?", (vid, today), one=True) if vid else None
+    claimed = {r["need"]: r["code"] for r in q("SELECT need,code FROM game_prize WHERE vid=?", (vid,))} if vid else {}
+    nick = q("SELECT nick FROM game_nick WHERE vid=?", (vid,), one=True) if vid else None
+    return {"active": game_active(cfg), "end": cfg["end"], "daily_max": cfg["daily_max"], "prizes": cfg["prizes"],
+            "total": game_total(vid) if vid else 0, "rewarded_today": played is not None, "today_coins": played["coins"] if played else 0,
+            "claimed": claimed, "nick": nick["nick"] if nick else "",
+            "top": [{"nick": (t["nick"] or "Игрок " + t["vid"][:4]), "coins": t["c"], "me": t["vid"] == vid} for t in top]}
 
 
 # ---------------- ИИ-консультант (Google Gemini, бесплатный тариф) ----------------
@@ -1551,6 +1598,17 @@ class H(BaseHTTPRequestHandler):
             if not self.admin():
                 return self.send(401, {"error": "auth"})
             return self.send(200, {"users": q("SELECT phone,name,created,last_login FROM users ORDER BY created DESC LIMIT 300")})
+        if p == "/api/game/state":
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            vid = valid_vid(qs.get("vid", [""])[0]) or ""
+            if limited(self.ip(), "gstate", 120, 600):
+                return self.send(429, {})
+            return self.send(200, game_state(vid))
+        if p == "/api/admin/game":
+            if not self.admin():
+                return self.send(401, {"error": "auth"})
+            return self.send(200, {"cfg": game_cfg(), "players": q("SELECT COUNT(DISTINCT vid) AS n FROM game_play", one=True)["n"],
+                                   "prizes": q("SELECT code,need,text,ts,used FROM game_prize ORDER BY ts DESC LIMIT 100"), "state": game_state("")})
         if p == "/api/owner/inbox":
             qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             vid = valid_vid(qs.get("vid", [""])[0])
@@ -1688,6 +1746,57 @@ class H(BaseHTTPRequestHandler):
             q("DELETE FROM users WHERE phone=?", (u["phone"],), commit=True)
             q("DELETE FROM vlink WHERE phone=?", (u["phone"],), commit=True)
             return self.send(200, {"ok": True})
+        if p == "/api/game/start":
+            vid = valid_vid(d.get("vid"))
+            if not vid or not game_active():
+                return self.send(400, {"ok": False})
+            if limited(ip, "gstart", 40, 3600):
+                return self.send(429, {"ok": False})
+            ts = int(time.time())
+            return self.send(200, {"ok": True, "ts": ts, "sig": game_sig(vid, ts), "duration": 30})
+        if p == "/api/game/finish":
+            vid = valid_vid(d.get("vid"))
+            try:
+                ts = int(d.get("ts")); score = int(d.get("score"))
+            except (TypeError, ValueError):
+                return self.send(400, {"ok": False})
+            if not vid or not game_active() or not hmac.compare_digest(str(d.get("sig")), game_sig(vid, ts)):
+                return self.send(400, {"ok": False, "error": "bad"})
+            el = time.time() - ts
+            if el < 24 or el > 180:
+                return self.send(400, {"ok": False, "error": "time"})
+            score = max(0, min(score, 90))
+            cfg = game_cfg()
+            today = tb_today()
+            nick = clean(d.get("nick"), 14).strip()
+            if nick:
+                q("INSERT OR REPLACE INTO game_nick(vid,nick) VALUES(?,?)", (vid, nick), commit=True)
+            first = not q("SELECT 1 AS x FROM game_play WHERE vid=? AND day=?", (vid, today), one=True)
+            coins = 0
+            if first and not limited(ip, "gfinish", 6, 86400):
+                coins = min(int(cfg["daily_max"]), score * 2)
+                q("INSERT INTO game_play(vid,day,score,coins,ts) VALUES(?,?,?,?,?)", (vid, today, score, coins, int(time.time())), commit=True)
+            return self.send(200, dict(game_state(vid), ok=True, score=score, coins_added=coins, first=first))
+        if p == "/api/game/claim":
+            vid = valid_vid(d.get("vid"))
+            try:
+                need = int(d.get("need"))
+            except (TypeError, ValueError):
+                return self.send(400, {"ok": False})
+            cfg = game_cfg()
+            pr = next((x for x in cfg["prizes"] if int(x["need"]) == need), None)
+            if not vid or not pr or not game_active(cfg) or game_total(vid) < need:
+                return self.send(400, {"ok": False})
+            ex = q("SELECT code FROM game_prize WHERE vid=? AND need=?", (vid, need), one=True)
+            if not ex:
+                code = "".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(6))
+                q("INSERT INTO game_prize(code,vid,need,text,ts) VALUES(?,?,?,?,?)", (code, vid, need, clean(pr["text"], 120), int(time.time())), commit=True)
+                try:
+                    tg("sendMessage", {"chat_id": TG_CHAT, "text": "🎮 Игрок получил приз: %s\nКод: %s (проверьте в админке → 🎮 Игра)" % (pr["text"], code)})
+                except Exception:
+                    pass
+                ex = {"code": code}
+            return self.send(200, dict(game_state(vid), ok=True, code=ex["code"]))
         if p == "/api/owner/msg":
             vid = valid_vid(d.get("vid"))
             text = clean(d.get("text"), 500)
@@ -1856,6 +1965,26 @@ class H(BaseHTTPRequestHandler):
         if p == "/api/admin/user/delete":
             q("DELETE FROM users WHERE phone=?", (norm_phone(d.get("phone")) or "",), commit=True)
             return self.send(200, {"ok": True})
+        if p == "/api/admin/game/cfg":
+            try:
+                prizes = [{"need": int(x["need"]), "text": clean(x["text"], 120)} for x in (d.get("prizes") or [])][:8]
+                cfg = {"on": bool(d.get("on")), "end": str(d.get("end"))[:10], "daily_max": max(0, min(200, int(d.get("daily_max")))), "prizes": sorted(prizes, key=lambda x: x["need"])}
+                if not DATE_RE.match(cfg["end"]):
+                    raise ValueError
+            except (TypeError, ValueError, KeyError):
+                return self.send(400, {"error": "Проверьте поля"})
+            q("INSERT OR REPLACE INTO schedule(k,v) VALUES('game',?)", (json.dumps(cfg, ensure_ascii=False),), commit=True)
+            return self.send(200, {"ok": True})
+        if p == "/api/admin/game/use":
+            code = re.sub(r"[^A-Z0-9]", "", str(d.get("code") or "").upper())[:8]
+            r = q("SELECT code,need,text,used FROM game_prize WHERE code=?", (code,), one=True)
+            if not r:
+                return self.send(200, {"ok": False, "error": "Код не найден"})
+            if r["used"]:
+                return self.send(200, {"ok": False, "error": "Этот приз уже выдан", "text": r["text"]})
+            if d.get("confirm"):
+                q("UPDATE game_prize SET used=1, used_ts=? WHERE code=?", (int(time.time()), code), commit=True)
+            return self.send(200, {"ok": True, "text": r["text"], "need": r["need"], "done": bool(d.get("confirm"))})
         if p == "/api/admin/chat/reply":
             vid = valid_vid(d.get("vid"))
             text = clean(d.get("text"), 600)
