@@ -46,6 +46,8 @@
     '@keyframes wlp{50%{transform:scale(1.04)}}#mm-wl .bt.sec{height:42px;font-size:14px;background:#ffffff22;box-shadow:none;animation:none;backdrop-filter:blur(6px)}' +
     '#mm-wl.go .world{transform:translateX(-50%) scale(7) translateY(-12%);transform-origin:80% 60%}#mm-wl.go .ui,#mm-wl.go .moon{opacity:0;transition:opacity .4s}' +
     '#mm-wl.go .door{transform:rotateY(-105deg)}#mm-wl .flash{position:absolute;inset:0;background:#fff4c8;opacity:0;pointer-events:none;transition:opacity .6s ease-in}#mm-wl.go .flash{opacity:1;transition-delay:1.1s}' +
+    '#mm-wl .sl{position:absolute;top:14%;left:-30%;font-size:40px;white-space:nowrap;animation:wls 14s linear infinite;filter:drop-shadow(0 0 8px #ffd54a);pointer-events:none}@keyframes wls{to{left:115%;top:6%}}' +
+    '#mm-wl .walker{position:absolute;bottom:27%;left:-20%;font-size:34px;animation:wlw 16s linear 2s infinite;pointer-events:none}@keyframes wlw{to{left:110%}}' +
     '@media(prefers-reduced-motion:reduce){#mm-wl .bt,#mm-wl .lt,#mm-wl .sign,#mm-wl .stars{animation:none}}';
   document.head.appendChild(css);
 
@@ -75,11 +77,20 @@
   function mv(e) { setTilt(e.clientX / innerWidth - .5, e.clientY / innerHeight - .5); }
   function gy(e) { if (e.gamma == null) return; setTilt(Math.max(-1, Math.min(1, e.gamma / 35)) / 2, Math.max(-1, Math.min(1, (e.beta - 50) / 40)) / 2); }
 
+  function chime() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; var c = new AC(), now = c.currentTime;
+      [880, 1318.5, 1760, 1318.5, 1976, 2349].forEach(function (f, i) {
+        var o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = f; o.connect(g); g.connect(c.destination);
+        var t0 = now + i * 0.16; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(.18, t0 + .01); g.gain.exponentialRampToValueAtTime(.001, t0 + 1.1); o.start(t0); o.stop(t0 + 1.2);
+      });
+    } catch (e) { }
+  }
   function show() {
     var days = Math.max(0, Math.ceil((new Date(new Date().getFullYear() + 1, 0, 1) - new Date()) / 864e5));
     var st = window.mmOpenStatus ? window.mmOpenStatus() : null, nyLine = (new Date().getMonth() === 11 ? '🎄 ' + t.ny + ': ' + days + ' ' + t.d : t.sub);
     root = document.createElement('div'); root.id = 'mm-wl';
-    root.innerHTML = '<div class="stars"></div><div class="moon"></div><canvas class="sn"></canvas><div class="ground"></div>' +
+    root.innerHTML = '<div class="stars"></div><div class="moon"></div><canvas class="sn"></canvas><div class="sl">🦌🦌🛷🎅</div><div class="walker">🎅</div><div class="ground"></div>' +
       '<div class="tree" style="left:5%">🎄</div><div class="tree" style="right:4%;font-size:38px">🎁</div>' +
       '<div class="world"><div class="tilt"><div class="bld"></div><div class="roof"></div><div class="lt"></div><div class="sign">MINI MARKET</div>' +
       '<div class="win">' + shelvesHtml() + '</div><div class="light"></div><div class="dw"><div class="door"></div></div>' +
@@ -91,7 +102,7 @@
     window.addEventListener('pointermove', mv); window.addEventListener('deviceorientation', gy);
     root.querySelector('#wl-cat').onclick = function () { close(); };
     root.querySelector('#wl-in').onclick = function () {
-      if (busy) return; busy = true; setTilt(0, 0); root.classList.add('go');
+      chime(); if (busy) return; busy = true; setTilt(0, 0); root.classList.add('go');
       setTimeout(function () { try { sessionStorage.setItem(KEY, '1'); } catch (e) { } if (window.mmShop3d) window.mmShop3d.open(); setTimeout(function () { close(true); }, 80); }, 1900);
     };
   }

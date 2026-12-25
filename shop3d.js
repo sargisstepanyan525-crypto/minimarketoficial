@@ -10,7 +10,15 @@
     tr: { btn: '🏬 3D mağaza', title: '3D mağaza', hint: 'Bakmak için sürükle, yürümek için oklar', st: ['🚪 Giriş', '🥤 İçecekler', '🥫 Gıda', '🍬 Tatlı & ev'], more: '🔄 Daha fazla', photos: '📷 Fotoğraflar', shop: '🏬 3D', add: '🛒 Sepete ekle', out: 'Tükendi', soon: 'Yakında', cart: 'Sepet', close: 'Kapat', fr: 'İÇECEKLER', gr: 'GIDA', sw: 'TATLI · EV', desk: 'KASA', real: 'Ahıska’daki mağazamız' },
     zh: { btn: '🏬 3D商店', title: '3D商店', hint: '拖动查看，箭头行走', st: ['🚪 入口', '🥤 饮料', '🥫 食品', '🍬 糖果日用'], more: '🔄 更多商品', photos: '📷 照片', shop: '🏬 3D', add: '🛒 加入购物车', out: '售罄', soon: '即将上市', cart: '购物车', close: '关闭', fr: '饮料', gr: '食品', sw: '糖果·日用', desk: '收银', real: '我们在阿哈尔齐赫的实体店' }
   };
-  var t = T[L] || T.ru;
+  var NR = {
+    ka: { hi: 'გამარჯობა! მე ნარე ვარ 👋 დაგეხმარებით არჩევანში', tap: 'დამიკავშირდით' },
+    en: { hi: 'Hi! I’m Nare 👋 Ask me anything', tap: 'Tap to chat' },
+    ru: { hi: 'Привет! Я Наре 👋 Помогу выбрать', tap: 'Нажми — поговорим' },
+    hy: { hi: 'Բարև։ Ես Նարեն եմ 👋 Կօգնեմ ընտրել', tap: 'Սեղմեք՝ խոսելու համար' },
+    tr: { hi: 'Merhaba! Ben Nare 👋 Seçmene yardım ederim', tap: 'Konuşmak için dokun' },
+    zh: { hi: '你好！我是Nare 👋 我来帮你挑选', tap: '点我聊天' }
+  };
+  var t = T[L] || T.ru, nr = NR[L] || NR.ru;
   /* реальные размеры из кадастрового плана: 4.05 × 2.40 м (10 м²); масштаб 1 м = 330 px */
   var HX = 668, HZ = 396, WALLH = 825, FLOOR = 528, CEIL = -297;
   var ov, cam, st = { x: 0, z: 540, yaw: 0, pitch: 0 }, page = 0, items = { w: [], n: [], e: [] }, qty = 1, dragMoved = false;
@@ -134,9 +142,27 @@
       '<div class="sign" style="left:218px;width:900px;top:150px;font-size:20px;letter-spacing:1px;color:#fff">' + esc(t.real) + ' · 4.05 × 2.40 m</div>');
     // стол кассы с весами (высота стола ~0.9 м)
     H += '<div style="position:absolute;left:0;top:0;transform-style:preserve-3d">' + box(240, 290, 130, 120, FLOOR - 145, -60, 'tbl', 'tbl') + box(90, 50, 70, 90, FLOOR - 290 - 25, -60, 'sc') + box(60, 8, 50, 90, FLOOR - 290 - 54, -56, 'sc2') +
-      '<div class="sign" style="left:0;top:0;font-size:20px;color:#fcd34d;width:240px;margin-left:0;transform:translate3d(0,' + (FLOOR - 400) + 'px,-60px) translateX(0px)">' + t.desk + '</div></div>';
+      '</div>';
+    var nare = '<div class="nw" id="mm3n" style="transform:translate3d(160px,' + FLOOR + 'px,-230px)"><div class="nf" id="mm3nf"><div class="nleg l"></div><div class="nleg r"></div><div class="narm l"></div><div class="nbody"></div><div class="narm r"></div>' +
+      '<div class="nhead"><img src="nare.jpg" alt="Nare"></div><div class="nbub">' + nr.hi + '<small>' + nr.tap + '</small></div></div></div>';
+    H += nare;
     cam.innerHTML = '<div id="mm3w" style="position:absolute;left:0;top:0;transform-style:preserve-3d">' + H + '</div>';
   }
+  var nareCss = document.createElement('style');
+  nareCss.textContent = '#mm3 .nw{position:absolute;left:0;top:0;transform-style:preserve-3d;cursor:pointer}#mm3 .nw *{transform-style:preserve-3d}' +
+    '#mm3 .nf{position:absolute;left:0;top:0;transform-style:preserve-3d}' +
+    '#mm3 .np{position:absolute;background:#0b8f5a;border-radius:10px}' +
+    '#mm3 .nhead{position:absolute;left:-75px;top:-540px;width:150px;height:150px;border-radius:50%;border:6px solid #fff;overflow:hidden;background:#0b8f5a;box-shadow:0 8px 20px #0007;animation:nhd 3.2s ease-in-out infinite}#mm3 .nhead img{width:100%;height:100%;object-fit:cover;pointer-events:none}' +
+    '@keyframes nhd{50%{transform:translateY(-6px) rotate(2deg)}}' +
+    '#mm3 .nbody{position:absolute;left:-60px;top:-390px;width:120px;height:200px;background:linear-gradient(#fff 0 22%,#0b8f5a 22%);border-radius:26px 26px 12px 12px;box-shadow:0 6px 16px #0006}' +
+    '#mm3 .nbody:after{content:"MM";position:absolute;left:0;right:0;top:70px;text-align:center;color:#fde68a;font:900 24px system-ui}' +
+    '#mm3 .narm{position:absolute;top:-380px;width:30px;height:150px;background:#fff;border-radius:15px;transform-origin:50% 12px;box-shadow:0 3px 8px #0005}#mm3 .narm.l{left:-92px;animation:nar1 2.4s ease-in-out infinite}#mm3 .narm.r{left:62px;animation:nar2 2.4s ease-in-out infinite}' +
+    '@keyframes nar1{50%{transform:rotate(8deg)}}@keyframes nar2{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(-120deg)}}' +
+    '#mm3 .nleg{position:absolute;top:-200px;width:44px;height:200px;background:#1f2937;border-radius:14px 14px 6px 6px}#mm3 .nleg.l{left:-50px}#mm3 .nleg.r{left:6px}' +
+    '#mm3 .nbub{position:absolute;left:-120px;top:-690px;width:240px;background:#fff;color:#111;border-radius:16px;padding:10px 12px;font:700 15px/1.25 system-ui;text-align:center;box-shadow:0 8px 22px #0006;animation:nbb 4s ease-in-out infinite}' +
+    '#mm3 .nbub small{display:block;color:#0b8f5a;font-size:12px;margin-top:3px}#mm3 .nbub:after{content:"";position:absolute;left:50%;bottom:-10px;margin-left:-10px;border:10px solid transparent;border-top-color:#fff;border-bottom:0}' +
+    '@keyframes nbb{50%{transform:translateY(-8px)}}';
+  document.head.appendChild(nareCss);
   var extra = document.createElement('style');
   extra.textContent = '#mm3 .tbl{background:repeating-linear-gradient(45deg,#7a5a3a 0 10px,#8a6a48 10px 20px);border:2px solid #d9c9a8;box-sizing:border-box}#mm3 .sc{background:#ff8a1c}#mm3 .sc2{background:#222}';
   document.head.appendChild(extra);
@@ -144,6 +170,7 @@
   /* ---------- Камера ---------- */
   function apply(anim) {
     cam.style.transition = anim ? 'transform .9s cubic-bezier(.4,.1,.2,1)' : 'none';
+    var nf = document.getElementById('mm3nf'); if (nf) nf.style.transform = 'rotateY(' + (-st.yaw) + 'deg)';
     cam.style.transform = 'translateZ(400px) rotateX(' + st.pitch + 'deg) rotateY(' + st.yaw + 'deg) translate3d(' + -st.x + 'px,0,' + -st.z + 'px)';
   }
   function clampPos() { st.x = Math.max(-HX + 60, Math.min(HX - 60, st.x)); st.z = Math.max(-HZ + 60, Math.min(HZ - 60, st.z)); st.pitch = Math.max(-28, Math.min(28, st.pitch)); }
@@ -177,7 +204,7 @@
       '<div class="top"><button class="ib" type="button" id="mm3x" aria-label="' + t.close + '">✕</button><b>' + t.title + '</b><button class="ib" type="button" id="mm3p">' + t.photos + '</button><button class="ib" type="button" id="mm3c">🛒 0</button></div>' +
       '<div class="nav"><div class="hint">' + t.hint + '</div><div class="chips">' + t.st.map(function (s, i) { return '<button class="ib" type="button" data-s="' + i + '">' + s + '</button>'; }).join('') + '<button class="ib" type="button" id="mm3m">' + t.more + '</button></div>' +
       '<div class="pad"><button class="ib" type="button" data-t="-30">◀</button><button class="ib" type="button" data-w="1">▲</button><button class="ib" type="button" data-w="-1">▼</button><button class="ib" type="button" data-t="30">▶</button></div></div>';
-    document.body.appendChild(ov); document.body.style.overflow = 'hidden';
+    document.body.appendChild(ov); document.body.style.overflow = 'hidden'; document.body.classList.add('mm3-open');
     cam = ov.querySelector('.cam'); st = { x: 0, z: 320, yaw: 0, pitch: 0 };
     build(); apply(false); cartBadge();
     document.addEventListener('mm-status', onStatus);
@@ -203,7 +230,7 @@
     function onUp() { d0 = null; }
     function onKey(e) { if (e.key === 'ArrowUp' || e.key === 'w') walk(1); else if (e.key === 'ArrowDown' || e.key === 's') walk(-1); else if (e.key === 'ArrowLeft' || e.key === 'a') turn(-30); else if (e.key === 'ArrowRight' || e.key === 'd') turn(30); else if (e.key === 'Escape') close(); }
     ov._off = function () { window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); window.removeEventListener('keydown', onKey); };
-    stage.addEventListener('click', function (e) { if (dragMoved) return; var tl = e.target.closest && e.target.closest('.tile'); if (tl) modal(tl.getAttribute('data-n')); });
+    stage.addEventListener('click', function (e) { if (dragMoved) return; if (e.target.closest && e.target.closest('#mm3n')) { var ff = document.getElementById('faq-fab'); if (ff && !document.querySelector('.faq-panel.open')) ff.click(); return; } var tl = e.target.closest && e.target.closest('.tile'); if (tl) modal(tl.getAttribute('data-n')); });
     var b = document.getElementById('mm-3dbtn'); if (b) b.classList.add('hide');
   }
   function onStatus() { var s = status(), el = document.getElementById('mm3sign'); if (el) { el.style.color = s.open ? '#4ade80' : '#f87171'; el.textContent = s.open ? '● OPEN' : '● CLOSED'; } }
@@ -214,7 +241,7 @@
     ov.appendChild(d);
     ov.querySelector('.top').style.zIndex = 9; // кнопка «Фото» закрывает
   }
-  function close() { if (!ov) return; ov._off && ov._off(); document.removeEventListener('mm-status', onStatus); ov.remove(); ov = null; document.body.style.overflow = ''; var b = document.getElementById('mm-3dbtn'); if (b) b.classList.remove('hide'); }
+  function close() { if (!ov) return; ov._off && ov._off(); document.removeEventListener('mm-status', onStatus); ov.remove(); ov = null; document.body.style.overflow = ''; document.body.classList.remove('mm3-open'); var b = document.getElementById('mm-3dbtn'); if (b) b.classList.remove('hide'); }
 
   window.mmShop3d = { open: open };
   function init() {
