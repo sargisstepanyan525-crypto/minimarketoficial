@@ -216,6 +216,7 @@
   }
   function close() { if (!ov) return; ov._off && ov._off(); document.removeEventListener('mm-status', onStatus); ov.remove(); ov = null; document.body.style.overflow = ''; var b = document.getElementById('mm-3dbtn'); if (b) b.classList.remove('hide'); }
 
+  window.mmShop3d = { open: open };
   function init() {
     var b = document.createElement('button'); b.id = 'mm-3dbtn'; b.type = 'button'; b.textContent = t.btn; b.onclick = open; document.body.appendChild(b);
     if (/[?&]shop3d\b/.test(location.search)) setTimeout(open, 1500);
