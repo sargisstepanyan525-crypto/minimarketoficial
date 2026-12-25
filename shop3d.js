@@ -11,7 +11,8 @@
     zh: { btn: '🏬 3D商店', title: '3D商店', hint: '拖动查看，箭头行走', st: ['🚪 入口', '🥤 饮料', '🥫 食品', '🍬 糖果日用'], more: '🔄 更多商品', photos: '📷 照片', shop: '🏬 3D', add: '🛒 加入购物车', out: '售罄', soon: '即将上市', cart: '购物车', close: '关闭', fr: '饮料', gr: '食品', sw: '糖果·日用', desk: '收银', real: '我们在阿哈尔齐赫的实体店' }
   };
   var t = T[L] || T.ru;
-  var HALF = 800, FLOOR = 270, CEIL = -370, WALLH = 640;
+  /* реальные размеры из кадастрового плана: 4.05 × 2.40 м (10 м²); масштаб 1 м = 330 px */
+  var HX = 668, HZ = 396, WALLH = 825, FLOOR = 528, CEIL = -297;
   var ov, cam, st = { x: 0, z: 540, yaw: 0, pitch: 0 }, page = 0, items = { w: [], n: [], e: [] }, qty = 1, dragMoved = false;
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
@@ -22,7 +23,7 @@
     '#mm3 .top{position:absolute;top:0;left:0;right:0;z-index:5;display:flex;gap:8px;align-items:center;padding:8px 10px;background:linear-gradient(#000c,#0000)}' +
     '#mm3 .top b{flex:1;font-size:16px}#mm3 button{font-family:inherit}' +
     '#mm3 .ib{height:38px;min-width:38px;padding:0 12px;border:0;border-radius:19px;background:#ffffff26;color:#fff;font-weight:800;font-size:14px;cursor:pointer;backdrop-filter:blur(6px)}' +
-    '#mm3 .stage{position:absolute;inset:0;perspective:620px;perspective-origin:50% 50%;touch-action:none;cursor:grab;overflow:hidden}' +
+    '#mm3 .stage{position:absolute;inset:0;perspective:400px;perspective-origin:50% 50%;touch-action:none;cursor:grab;overflow:hidden}' +
     '#mm3 .cam,#mm3 .cam *{transform-style:preserve-3d}' +
     '#mm3 .cam{position:absolute;left:50%;top:50%;width:0;height:0}' +
     '#mm3 .pl{position:absolute;left:0;top:0;transform-origin:0 0;backface-visibility:visible}' +
@@ -81,8 +82,9 @@
       if (c === 'drinks') items.w.push(p); else if (c === 'sweets' || c === 'household') items.e.push(p); else items.n.push(p);
     });
     // если одна из стен пустая — добираем из остальных
-    ['w', 'n', 'e'].forEach(function (k) { if (items[k].length < 6) { var pool = all.filter(function (p) { return items.w.indexOf(p) < 0 && items.n.indexOf(p) < 0 && items.e.indexOf(p) < 0; }); items[k] = items[k].concat(pool.slice(0, 18)); } });
+    ['w', 'n', 'e'].forEach(function (k) { if (items[k].length < 6) { var mine = items[k], pool = all.filter(function (p) { return mine.indexOf(p) < 0 && !restricted(p.name); }); items[k] = mine.concat(pool.slice(0, 24)); } });
   }
+  function restricted(n) { var c = 'pantry'; try { c = categorize(n); } catch (e) { } return c === 'alcohol' || c === 'tobacco'; }
   function tiles(list, cols, rows, x0, y0, pageNo) {
     var per = cols * rows, start = (pageNo * per) % Math.max(list.length, 1), h = '';
     for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) {
@@ -104,33 +106,35 @@
     return h;
   }
   var WALLS = {
-    n: 'translate3d(' + -HALF + 'px,' + CEIL + 'px,' + -HALF + 'px)',
-    s: 'translate3d(' + HALF + 'px,' + CEIL + 'px,' + HALF + 'px) rotateY(180deg)',
-    w: 'translate3d(' + -HALF + 'px,' + CEIL + 'px,' + HALF + 'px) rotateY(90deg)',
-    e: 'translate3d(' + HALF + 'px,' + CEIL + 'px,' + -HALF + 'px) rotateY(-90deg)'
+    n: 'translate3d(' + -HX + 'px,' + CEIL + 'px,' + -HZ + 'px)',
+    s: 'translate3d(' + HX + 'px,' + CEIL + 'px,' + HZ + 'px) rotateY(180deg)',
+    w: 'translate3d(' + -HX + 'px,' + CEIL + 'px,' + HZ + 'px) rotateY(90deg)',
+    e: 'translate3d(' + HX + 'px,' + CEIL + 'px,' + -HZ + 'px) rotateY(-90deg)'
   };
   function build() {
-    var W = HALF * 2, s = status(), H = '';
-    // пол и потолок
-    H += plane(W, W, 'translate3d(' + -HALF + 'px,' + FLOOR + 'px,' + -HALF + 'px) rotateX(90deg)', 'floor');
-    H += plane(W, W, 'translate3d(' + -HALF + 'px,' + CEIL + 'px,' + HALF + 'px) rotateX(-90deg)', 'ceil');
-    // стены
-    var fridgeInner = tiles(items.w, 8, 3, 0, 0, page);
-    H += plane(W, WALLH, WALLS.w, 'wall', '<div class="lights"></div><div class="sign" style="left:0;width:100%;top:60px;color:#7dd3fc;font-size:40px">' + t.fr + '</div>' +
-      '<div class="pl fridge" style="left:250px;top:110px;width:1100px;height:520px;transform:translateZ(6px)"></div>' +
-      '<div style="position:absolute;left:300px;top:150px;transform:translateZ(8px);transform-style:preserve-3d">' + tiles(items.w, 9, 3, 0, 0, page) + shelves(9, 3, 0, 0, 990).replace(/translateZ\(0\)/g, 'translateZ(8px)') + '</div>');
-    H += plane(W, WALLH, WALLS.n, 'wall', '<div class="lights"></div><div class="sign" style="left:0;width:100%;top:60px;color:#fde68a;font-size:40px">' + t.gr + '</div>' +
-      '<div style="position:absolute;left:0;top:130px;transform-style:preserve-3d">' + shelves(12, 3, 150, 0, 1300) + tiles(items.n, 12, 3, 150, 0, page) + '</div>');
-    H += plane(W, WALLH, WALLS.e, 'wall', '<div class="lights"></div><div class="sign" style="left:0;width:100%;top:60px;color:#f9a8d4;font-size:40px">' + t.sw + '</div>' +
-      '<div style="position:absolute;left:0;top:130px;transform-style:preserve-3d">' + shelves(12, 3, 150, 0, 1300) + tiles(items.e, 12, 3, 150, 0, page) + '</div>');
-    var col = s.open ? '#4ade80' : '#f87171';
-    H += plane(W, WALLH, WALLS.s, 'wall', '<div class="lights"></div>' +
-      '<div class="pl" style="left:600px;top:150px;width:400px;height:490px;background:linear-gradient(135deg,#cfe9f7aa,#8cc4e4aa);border:10px solid #333;box-sizing:border-box;transform:translateZ(3px)"></div>' +
-      '<div class="sign" style="left:400px;width:800px;top:60px;font-size:64px;color:' + col + '" id="mm3sign">' + (s.open ? '● OPEN' : '● CLOSED') + '</div>' +
-      '<div class="sign" style="left:400px;width:800px;top:560px;font-size:20px;letter-spacing:1px;color:#fff;transform:translateZ(5px)">' + esc(t.real) + '</div>');
-    // касса: стол со скатертью + весы
-    H += '<div style="position:absolute;left:0;top:0;transform-style:preserve-3d">' + box(340, 130, 170, -80, FLOOR - 65, -220, 'tbl', 'tbl') + box(110, 55, 80, -120, FLOOR - 130 - 28, -220, 'sc') + box(70, 8, 60, -110, FLOOR - 130 - 62, -214, 'sc2') +
-      '<div class="sign" style="left:0;top:0;font-size:22px;color:#fcd34d;width:340px;margin-left:-250px;transform:translate3d(0,' + (FLOOR - 250) + 'px,-220px)">' + t.desk + '</div></div>';
+    var WL = HX * 2, WS = HZ * 2, s = status(), H = '', col = s.open ? '#4ade80' : '#f87171';
+    H += plane(WL, WS, 'translate3d(' + -HX + 'px,' + FLOOR + 'px,' + -HZ + 'px) rotateX(90deg)', 'floor');
+    H += plane(WL, WS, 'translate3d(' + -HX + 'px,' + CEIL + 'px,' + HZ + 'px) rotateX(-90deg)', 'ceil');
+    // запад (короткая стена): холодильник
+    H += plane(WS, WALLH, WALLS.w, 'wall', '<div class="lights"></div><div class="sign" style="left:0;width:100%;top:50px;color:#7dd3fc;font-size:38px">' + t.fr + '</div>' +
+      '<div class="pl fridge" style="left:34px;top:110px;width:724px;height:690px;transform:translateZ(6px)"></div>' +
+      '<div style="position:absolute;left:60px;top:130px;transform:translateZ(8px);transform-style:preserve-3d">' + tiles(items.w, 6, 4, 0, 0, page) + shelves(6, 4, 0, 0, 650).replace(/translateZ\(0\)/g, 'translateZ(8px)') + '</div>');
+    // север (длинная стена): продукты
+    H += plane(WL, WALLH, WALLS.n, 'wall', '<div class="lights"></div><div class="sign" style="left:0;width:100%;top:50px;color:#fde68a;font-size:38px">' + t.gr + '</div>' +
+      '<div style="position:absolute;left:0;top:130px;transform-style:preserve-3d">' + shelves(11, 4, 63, 0, 1200) + tiles(items.n, 11, 4, 63, 0, page) + '</div>');
+    // восток (короткая стена): сладости и дом
+    H += plane(WS, WALLH, WALLS.e, 'wall', '<div class="lights"></div><div class="sign" style="left:0;width:100%;top:50px;color:#f9a8d4;font-size:34px">' + t.sw + '</div>' +
+      '<div style="position:absolute;left:0;top:130px;transform-style:preserve-3d">' + shelves(6, 4, 66, 0, 650) + tiles(items.e, 6, 4, 66, 0, page) + '</div>');
+    // юг (длинная стена): дверь и вывеска
+    H += plane(WL, WALLH, WALLS.s, 'wall', '<div class="lights"></div>' +
+      '<div class="pl" style="left:120px;top:260px;width:620px;height:420px;background:linear-gradient(135deg,#e8f6ffcc,#9fd0ee99);border:12px solid #f2f2f2;box-sizing:border-box;box-shadow:0 0 40px #fff8;transform:translateZ(3px)"></div>' +
+      '<div class="pl" style="left:900px;top:200px;width:300px;height:625px;background:linear-gradient(90deg,#3b2a1c,#2a1d13);border:8px solid #1a120b;box-sizing:border-box;transform:translateZ(3px)"></div>' +
+      '<div class="pl" style="left:1150px;top:520px;width:10px;height:60px;background:#bbb;border-radius:4px;transform:translateZ(6px)"></div>' +
+      '<div class="sign" style="left:318px;width:700px;top:90px;font-size:60px;color:' + col + '" id="mm3sign">' + (s.open ? '● OPEN' : '● CLOSED') + '</div>' +
+      '<div class="sign" style="left:218px;width:900px;top:150px;font-size:20px;letter-spacing:1px;color:#fff">' + esc(t.real) + ' · 4.05 × 2.40 m</div>');
+    // стол кассы с весами (высота стола ~0.9 м)
+    H += '<div style="position:absolute;left:0;top:0;transform-style:preserve-3d">' + box(240, 290, 130, 120, FLOOR - 145, -60, 'tbl', 'tbl') + box(90, 50, 70, 90, FLOOR - 290 - 25, -60, 'sc') + box(60, 8, 50, 90, FLOOR - 290 - 54, -56, 'sc2') +
+      '<div class="sign" style="left:0;top:0;font-size:20px;color:#fcd34d;width:240px;margin-left:0;transform:translate3d(0,' + (FLOOR - 400) + 'px,-60px) translateX(0px)">' + t.desk + '</div></div>';
     cam.innerHTML = '<div id="mm3w" style="position:absolute;left:0;top:0;transform-style:preserve-3d">' + H + '</div>';
   }
   var extra = document.createElement('style');
@@ -140,9 +144,9 @@
   /* ---------- Камера ---------- */
   function apply(anim) {
     cam.style.transition = anim ? 'transform .9s cubic-bezier(.4,.1,.2,1)' : 'none';
-    cam.style.transform = 'rotateX(' + st.pitch + 'deg) rotateY(' + st.yaw + 'deg) translate3d(' + -st.x + 'px,0,' + -st.z + 'px)';
+    cam.style.transform = 'translateZ(400px) rotateX(' + st.pitch + 'deg) rotateY(' + st.yaw + 'deg) translate3d(' + -st.x + 'px,0,' + -st.z + 'px)';
   }
-  function clampPos() { st.x = Math.max(-620, Math.min(620, st.x)); st.z = Math.max(-620, Math.min(620, st.z)); st.pitch = Math.max(-28, Math.min(28, st.pitch)); }
+  function clampPos() { st.x = Math.max(-HX + 60, Math.min(HX - 60, st.x)); st.z = Math.max(-HZ + 60, Math.min(HZ - 60, st.z)); st.pitch = Math.max(-28, Math.min(28, st.pitch)); }
   function go(x, z, yaw) {
     var d = ((yaw - st.yaw + 540) % 360) - 180; st.x = x; st.z = z; st.yaw = st.yaw + d; st.pitch = 0; apply(true);
   }
@@ -174,7 +178,7 @@
       '<div class="nav"><div class="hint">' + t.hint + '</div><div class="chips">' + t.st.map(function (s, i) { return '<button class="ib" type="button" data-s="' + i + '">' + s + '</button>'; }).join('') + '<button class="ib" type="button" id="mm3m">' + t.more + '</button></div>' +
       '<div class="pad"><button class="ib" type="button" data-t="-30">◀</button><button class="ib" type="button" data-w="1">▲</button><button class="ib" type="button" data-w="-1">▼</button><button class="ib" type="button" data-t="30">▶</button></div></div>';
     document.body.appendChild(ov); document.body.style.overflow = 'hidden';
-    cam = ov.querySelector('.cam'); st = { x: 0, z: 540, yaw: 0, pitch: 0 };
+    cam = ov.querySelector('.cam'); st = { x: 0, z: 320, yaw: 0, pitch: 0 };
     build(); apply(false); cartBadge();
     document.addEventListener('mm-status', onStatus);
     // по входе — лёгкий «подход» к полке
@@ -183,7 +187,7 @@
     ov.querySelector('#mm3c').onclick = function () { close(); if (typeof openCheckoutModal === 'function') openCheckoutModal(); };
     ov.querySelector('#mm3m').onclick = function () { page++; build(); };
     ov.querySelector('#mm3p').onclick = photos;
-    var spots = [[0, 540, 0], [-250, 0, -90], [0, -230, 0], [250, 0, 90]];
+    var spots = [[0, 300, 180], [-120, 0, -90], [0, 320, 0], [120, 0, 90]];
     [].forEach.call(ov.querySelectorAll('[data-s]'), function (b) { b.onclick = function () { var s = spots[+b.getAttribute('data-s')]; go(s[0], s[1], s[2]); }; });
     [].forEach.call(ov.querySelectorAll('[data-t]'), function (b) { b.onclick = function () { turn(+b.getAttribute('data-t')); }; });
     [].forEach.call(ov.querySelectorAll('[data-w]'), function (b) { b.onclick = function () { walk(+b.getAttribute('data-w')); }; });
